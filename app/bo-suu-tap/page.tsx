@@ -57,24 +57,6 @@ export default function LookbookPage() {
               </div>
             </Link>
           ))}
-
-          <div className="rounded-3xl overflow-hidden border border-primary/40 bg-card shadow-sm flex flex-col">
-            <div className="aspect-[3/4] overflow-hidden">
-              <img
-                src={brand.posterImage}
-                alt={`${brand.name} Poster`}
-                className="w-full h-full object-cover"
-              />
-            </div>
-            <div className="p-5">
-              <h2 className="font-serif text-2xl font-semibold text-foreground">
-                Ấn Phẩm {brand.name}
-              </h2>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                {brand.servicesText}
-              </p>
-            </div>
-          </div>
         </div>
       </div>
     </SiteShell>
