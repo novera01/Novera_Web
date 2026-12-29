@@ -96,3 +96,28 @@ export async function supabaseUploadImage(
   }
   return `${url}/storage/v1/object/public/${bucket}/${objectPath}`
 }
+
+export async function supabaseDeleteImageByUrl(
+  publicUrl: string
+): Promise<boolean> {
+  if (!isSupabaseConfigured() || !publicUrl) return false
+  const { url, bucket } = getConfig()
+  const prefix = `${url}/storage/v1/object/public/${bucket}/`
+  if (!publicUrl.startsWith(prefix)) return false
+
+  const objectPath = publicUrl.slice(prefix.length)
+  if (!objectPath.startsWith('uploads/')) return false
+
+  try {
+    const res = await fetch(
+      `${url}/storage/v1/object/${encodeURIComponent(bucket)}/${objectPath}`,
+      {
+        method: 'DELETE',
+        headers: baseHeaders(),
+      }
+    )
+    return res.ok
+  } catch {
+    return false
+  }
+}

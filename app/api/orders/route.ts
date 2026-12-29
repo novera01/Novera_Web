@@ -4,6 +4,7 @@ import { findRentalConflicts } from '@/lib/rental-utils'
 import { checkRateLimit, getClientIp } from '@/lib/security'
 import { getAdminSession } from '@/lib/server-auth'
 import { readSiteContent } from '@/lib/server-content'
+import { deleteManagedUpload } from '@/lib/server-media'
 import {
   deleteOrderById,
   OrderItemRecord,
@@ -278,6 +279,11 @@ export async function DELETE(request: Request) {
   if (!id) {
     return NextResponse.json({ error: 'Thiếu mã đơn hàng.' }, { status: 400 })
   }
+  const orders = await readOrders()
+  const existing = orders.find((o) => o.id === id)
   await deleteOrderById(id)
+  if (existing?.paymentProofUrl) {
+    await deleteManagedUpload(existing.paymentProofUrl).catch(() => {})
+  }
   return NextResponse.json({ ok: true })
 }

@@ -7,6 +7,7 @@ import {
   validateImageBuffer,
 } from '@/lib/security'
 import { readSiteContent } from '@/lib/server-content'
+import { deleteManagedUpload } from '@/lib/server-media'
 import {
   readOrders,
   saveOrder,
@@ -83,12 +84,16 @@ export async function POST(request: Request) {
       url = `/uploads/${fileName}`
     }
 
+    const previousProofUrl = existing.paymentProofUrl
     const updated = {
       ...existing,
       paymentProofUrl: url,
       paymentProofUploadedAt: new Date().toISOString(),
     }
     await saveOrder(updated)
+    if (previousProofUrl && previousProofUrl !== url) {
+      await deleteManagedUpload(previousProofUrl).catch(() => {})
+    }
 
     const content = await readSiteContent()
     await sendTelegramAlert(

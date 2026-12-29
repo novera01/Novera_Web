@@ -5,6 +5,7 @@ import {
   resetSiteContent,
   writeSiteContent,
 } from '@/lib/server-content'
+import { cleanupRemovedContentImages } from '@/lib/server-media'
 import { SiteContent } from '@/lib/content-types'
 
 export const dynamic = 'force-dynamic'
@@ -50,7 +51,9 @@ export async function PUT(request: Request) {
         { status: 400 }
       )
     }
+    const previousContent = await readSiteContent()
     await writeSiteContent(body)
+    await cleanupRemovedContentImages(previousContent, body).catch(() => {})
     return NextResponse.json({ ok: true, content: body })
   } catch {
     return NextResponse.json(
@@ -65,6 +68,8 @@ export async function DELETE() {
   if (!session) {
     return NextResponse.json({ error: 'Chưa đăng nhập Admin.' }, { status: 401 })
   }
+  const previousContent = await readSiteContent()
   const content = await resetSiteContent()
+  await cleanupRemovedContentImages(previousContent, content).catch(() => {})
   return NextResponse.json({ ok: true, content })
 }

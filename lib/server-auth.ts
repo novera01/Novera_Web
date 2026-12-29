@@ -4,6 +4,7 @@ import path from 'path'
 import { cookies } from 'next/headers'
 import {
   isSupabaseConfigured,
+  supabaseDelete,
   supabaseSelect,
   supabaseUpsert,
 } from '@/lib/supabase-rest'
@@ -178,19 +179,65 @@ export async function updateAdminPassword(
 }
 
 // ---------- CUSTOMER ACCOUNTS ----------
+async function readLegacyKvCustomers(): Promise<CustomerRecord[]> {
+  try {
+    const rows = await supabaseSelect<{ key: string; value: CustomerRecord[] }>(
+      'novera_kv',
+      `select=key,value&key=eq.${KV_CUSTOMERS_KEY}&limit=1`
+    )
+    return Array.isArray(rows[0]?.value) ? rows[0].value : []
+  } catch {
+    return []
+  }
+}
+
+async function saveLegacyKvCustomers(list: CustomerRecord[]): Promise<void> {
+  await supabaseUpsert(
+    'novera_kv',
+    {
+      key: KV_CUSTOMERS_KEY,
+      value: list,
+      updated_at: new Date().toISOString(),
+    },
+    'key'
+  )
+}
+
 async function readCustomers(): Promise<CustomerRecord[]> {
   if (isSupabaseConfigured()) {
     try {
-      const rows = await supabaseSelect<{ key: string; value: CustomerRecord[] }>(
-        'novera_kv',
-        `select=key,value&key=eq.${KV_CUSTOMERS_KEY}&limit=1`
+      const rows = await supabaseSelect<{ payload: CustomerRecord }>(
+        'novera_customers',
+        'select=payload&order=created_at.desc'
       )
-      if (Array.isArray(rows[0]?.value)) {
-        return rows[0].value
+      const fromTable = rows.map((r) => r.payload).filter(Boolean)
+      if (fromTable.length > 0) {
+        return fromTable
+      }
+      // First-time lazy migration from legacy novera_kv if novera_customers is empty
+      const legacy = await readLegacyKvCustomers()
+      if (legacy.length > 0) {
+        await Promise.all(
+          legacy.map((c) =>
+            supabaseUpsert(
+              'novera_customers',
+              {
+                id: c.id,
+                phone: normalizePhone(c.phone),
+                email: (c.email || '').trim().toLowerCase(),
+                payload: c,
+                created_at: c.createdAt || new Date().toISOString(),
+              },
+              'id'
+            ).catch(() => {})
+          )
+        )
+        return legacy
       }
       return []
     } catch {
-      return []
+      // Fallback to novera_kv if novera_customers table has not been created yet
+      return readLegacyKvCustomers()
     }
   }
 
@@ -202,22 +249,76 @@ async function readCustomers(): Promise<CustomerRecord[]> {
   }
 }
 
-async function saveCustomers(list: CustomerRecord[]): Promise<void> {
+async function upsertCustomerRecord(customer: CustomerRecord): Promise<void> {
   if (isSupabaseConfigured()) {
-    await supabaseUpsert(
-      'novera_kv',
-      {
-        key: KV_CUSTOMERS_KEY,
-        value: list,
-        updated_at: new Date().toISOString(),
-      },
-      'key'
-    )
-    return
+    try {
+      await supabaseUpsert(
+        'novera_customers',
+        {
+          id: customer.id,
+          phone: normalizePhone(customer.phone),
+          email: (customer.email || '').trim().toLowerCase(),
+          payload: customer,
+          created_at: customer.createdAt || new Date().toISOString(),
+        },
+        'id'
+      )
+      return
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : ''
+      if (msg.includes('23505') || msg.toLowerCase().includes('duplicate')) {
+        throw err
+      }
+      // Fallback to legacy novera_kv if novera_customers table does not exist yet
+      const list = await readLegacyKvCustomers()
+      const idx = list.findIndex((c) => c.id === customer.id)
+      if (idx >= 0) {
+        list[idx] = customer
+      } else {
+        list.unshift(customer)
+      }
+      await saveLegacyKvCustomers(list)
+      return
+    }
   }
 
+  const list = await readCustomers()
+  const idx = list.findIndex((c) => c.id === customer.id)
+  if (idx >= 0) {
+    list[idx] = customer
+  } else {
+    list.unshift(customer)
+  }
   await fs.mkdir(DATA_DIR, { recursive: true })
   await fs.writeFile(CUSTOMERS_FILE, JSON.stringify(list, null, 2), 'utf-8')
+}
+
+async function removeCustomerRecord(id: string): Promise<void> {
+  if (isSupabaseConfigured()) {
+    try {
+      await supabaseDelete(
+        'novera_customers',
+        `id=eq.${encodeURIComponent(id)}`
+      )
+      return
+    } catch {
+      const list = await readLegacyKvCustomers()
+      await saveLegacyKvCustomers(list.filter((c) => c.id !== id))
+      return
+    }
+  }
+
+  const list = await readCustomers()
+  await fs.mkdir(DATA_DIR, { recursive: true })
+  await fs.writeFile(
+    CUSTOMERS_FILE,
+    JSON.stringify(
+      list.filter((c) => c.id !== id),
+      null,
+      2
+    ),
+    'utf-8'
+  )
 }
 
 export async function registerCustomer(input: {
@@ -275,8 +376,18 @@ export async function registerCustomer(input: {
     createdAt: new Date().toISOString(),
   }
 
-  customers.unshift(created)
-  await saveCustomers(customers)
+  try {
+    await upsertCustomerRecord(created)
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : ''
+    if (msg.includes('23505') || msg.toLowerCase().includes('duplicate')) {
+      return {
+        ok: false,
+        error: 'Số điện thoại này đã được đăng ký. Vui lòng đăng nhập.',
+      }
+    }
+    throw err
+  }
 
   return {
     ok: true,
@@ -388,23 +499,23 @@ export async function updateCustomerProfile(
     return { ok: false, error: 'Email này đã được sử dụng bởi tài khoản khác.' }
   }
 
-  customers[idx] = {
+  const updatedCustomer: CustomerRecord = {
     ...customers[idx],
     fullName,
     email,
     address,
   }
-  await saveCustomers(customers)
+  await upsertCustomerRecord(updatedCustomer)
 
   return {
     ok: true,
     user: {
-      id: customers[idx].id,
-      fullName: customers[idx].fullName,
-      phone: customers[idx].phone,
-      email: customers[idx].email,
-      address: customers[idx].address || '',
-      createdAt: customers[idx].createdAt,
+      id: updatedCustomer.id,
+      fullName: updatedCustomer.fullName,
+      phone: updatedCustomer.phone,
+      email: updatedCustomer.email,
+      address: updatedCustomer.address || '',
+      createdAt: updatedCustomer.createdAt,
     },
   }
 }
@@ -434,12 +545,12 @@ export async function changeCustomerPassword(
   }
 
   const newSalt = crypto.randomBytes(16).toString('hex')
-  customers[idx] = {
+  const updatedCustomer: CustomerRecord = {
     ...customers[idx],
     salt: newSalt,
     passwordHash: hashPassword(newPassword, newSalt),
   }
-  await saveCustomers(customers)
+  await upsertCustomerRecord(updatedCustomer)
   return { ok: true }
 }
 
@@ -456,6 +567,5 @@ export async function listCustomersForAdmin(): Promise<PublicCustomer[]> {
 }
 
 export async function deleteCustomerById(id: string): Promise<void> {
-  const customers = await readCustomers()
-  await saveCustomers(customers.filter((c) => c.id !== id))
+  await removeCustomerRecord(id)
 }
