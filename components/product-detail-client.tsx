@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import {
   ArrowLeft,
+  Calendar,
   Check,
   Heart,
   Ruler,
@@ -32,12 +33,21 @@ export default function ProductDetailClient({
     product?.colors[0] || 'Tiêu chuẩn'
   )
   const [activeImage, setActiveImage] = useState(product?.image || '')
+  const [bookedRanges, setBookedRanges] = useState<
+    { startDate: string; endDate: string }[]
+  >([])
 
   useEffect(() => {
     if (product) {
       setSelectedSize(product.sizes[0] || 'M')
       setSelectedColor(product.colors[0] || 'Tiêu chuẩn')
       setActiveImage(product.image)
+      fetch(`/api/rentals/check?productId=${encodeURIComponent(product.id)}`, {
+        cache: 'no-store',
+      })
+        .then((r) => (r.ok ? r.json() : { ranges: [] }))
+        .then((d) => setBookedRanges(d.ranges || []))
+        .catch(() => setBookedRanges([]))
     }
   }, [product])
 
@@ -146,6 +156,24 @@ export default function ProductDetailClient({
                   </div>
                 </button>
               </div>
+              {mode === 'rent' && bookedRanges.length > 0 && (
+                <div className="pt-2 border-t border-border/70 text-xs space-y-1">
+                  <div className="font-semibold text-burgundy flex items-center gap-1.5">
+                    <Calendar className="h-3.5 w-3.5" />
+                    <span>Lịch mẫu này đã có khách giữ:</span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {bookedRanges.map((r, idx) => (
+                      <span
+                        key={idx}
+                        className="px-2.5 py-0.5 rounded-full bg-burgundy/10 text-burgundy font-mono text-[11px]"
+                      >
+                        {r.startDate} → {r.endDate}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="space-y-2">

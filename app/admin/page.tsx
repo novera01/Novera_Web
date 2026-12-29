@@ -22,9 +22,13 @@ import {
   Star,
   Tag,
   Trash2,
+  Users,
 } from 'lucide-react'
 import BrandHeroEditor from '@/components/admin/brand-hero-editor'
 import CatalogDecorEditor from '@/components/admin/catalog-decor-editor'
+import CustomersPanel, {
+  AdminCustomerItem,
+} from '@/components/admin/customers-panel'
 import {
   BookingsPanel,
   OrdersPanel,
@@ -42,6 +46,7 @@ import { useStore } from '@/lib/store'
 type TabId =
   | 'orders'
   | 'bookings'
+  | 'customers'
   | 'products'
   | 'promos'
   | 'brand'
@@ -59,6 +64,7 @@ export default function AdminDashboardPage() {
   const [draft, setDraft] = useState<SiteContent>(siteContent)
   const [orders, setOrders] = useState<OrderRecord[]>([])
   const [bookings, setBookings] = useState<BookingRecord[]>([])
+  const [customers, setCustomers] = useState<AdminCustomerItem[]>([])
   const [activeTab, setActiveTab] = useState<TabId>('orders')
   const [saving, setSaving] = useState(false)
   const [toast, setToast] = useState<{ type: 'ok' | 'err'; msg: string } | null>(
@@ -82,11 +88,13 @@ export default function AdminDashboardPage() {
         setAdminUsername(authData.username || 'admin')
         setNewUsername(authData.username || 'admin')
 
-        const [contentRes, ordersRes, bookingsRes] = await Promise.all([
-          fetch('/api/content', { cache: 'no-store' }),
-          fetch('/api/orders', { cache: 'no-store' }),
-          fetch('/api/bookings', { cache: 'no-store' }),
-        ])
+        const [contentRes, ordersRes, bookingsRes, customersRes] =
+          await Promise.all([
+            fetch('/api/content', { cache: 'no-store' }),
+            fetch('/api/orders', { cache: 'no-store' }),
+            fetch('/api/bookings', { cache: 'no-store' }),
+            fetch('/api/customers', { cache: 'no-store' }),
+          ])
         if (contentRes.ok) {
           const fresh = (await contentRes.json()) as SiteContent
           setDraft(fresh)
@@ -100,6 +108,10 @@ export default function AdminDashboardPage() {
         if (bookingsRes.ok) {
           const d = await bookingsRes.json()
           setBookings(d.bookings || [])
+        }
+        if (customersRes.ok) {
+          const d = await customersRes.json()
+          setCustomers(d.customers || [])
         }
       } finally {
         setCheckingAuth(false)
@@ -248,6 +260,25 @@ export default function AdminDashboardPage() {
     }
   }
 
+  const refreshCustomers = async () => {
+    const res = await fetch('/api/customers', { cache: 'no-store' })
+    if (res.ok) {
+      const d = await res.json()
+      setCustomers(d.customers || [])
+    }
+  }
+
+  const deleteCustomer = async (id: string) => {
+    if (!confirm('Xóa tài khoản khách hàng này?')) return
+    const res = await fetch(`/api/customers?id=${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    })
+    if (res.ok) {
+      setCustomers((prev) => prev.filter((c) => c.id !== id))
+      showToast('ok', 'Đã xóa tài khoản khách hàng.')
+    }
+  }
+
   if (checkingAuth || !authorized) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center gap-2 text-muted-foreground text-sm">
@@ -277,6 +308,11 @@ export default function AdminDashboardPage() {
       label: `Lịch hẹn (${bookings.length})`,
       icon: Calendar,
       badge: newBookingsCount,
+    },
+    {
+      id: 'customers',
+      label: `Khách hàng (${customers.length})`,
+      icon: Users,
     },
     {
       id: 'products',
@@ -417,6 +453,15 @@ export default function AdminDashboardPage() {
             onRefresh={refreshBookings}
             onUpdateStatus={updateBookingStatus}
             onDelete={deleteBooking}
+          />
+        )}
+
+        {/* TAB 0C: CUSTOMERS */}
+        {activeTab === 'customers' && (
+          <CustomersPanel
+            customers={customers}
+            onRefresh={refreshCustomers}
+            onDelete={deleteCustomer}
           />
         )}
 

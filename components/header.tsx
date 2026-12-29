@@ -126,9 +126,9 @@ export default function Header() {
             ) : currentUser ? (
               <div className="inline-flex items-center gap-2.5">
                 <Link
-                  href="/tra-cuu"
+                  href="/tai-khoan"
                   className="inline-flex items-center gap-1 text-[#F5DC9F] hover:text-white transition-colors font-semibold"
-                  title="Xem đơn hàng của bạn"
+                  title="Hồ sơ thành viên & Đổi mật khẩu"
                 >
                   <User className="h-3 w-3" />
                   <span className="max-w-[120px] truncate">
@@ -472,7 +472,7 @@ export default function Header() {
             ) : currentUser ? (
               <div className="flex items-center justify-between gap-2 pt-1 border-t border-border/60">
                 <Link
-                  href="/tra-cuu"
+                  href="/tai-khoan"
                   onClick={() => setMobileOpen(false)}
                   className="py-2 px-3 text-sm font-semibold text-primary truncate"
                 >

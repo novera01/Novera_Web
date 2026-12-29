@@ -1,0 +1,181 @@
+====================================================================
+        HƯỚNG DẪN SỬ DỤNG TRANG QUẢN TRỊ (ADMIN) - NOVERA
+                  NOVERA DESIGNER FASHION
+               (Cập nhật phiên bản mới nhất)
+====================================================================
+
+1. CÁCH ĐĂNG NHẬP VÀO TRANG QUẢN TRỊ (ADMIN)
+--------------------------------------------------------------------
+- Bước 1: Mở trình duyệt, truy cập trang web NOVERA của bạn.
+- Bước 2: Bấm nút "Đăng nhập" ở góc trên bên phải màn hình
+          (hoặc vào thẳng đường dẫn: https://<ten-web-cua-ban>/dang-nhap).
+- Bước 3: Nhập Tên đăng nhập và Mật khẩu tài khoản Admin -> bấm "Đăng nhập".
+- Hệ thống tự động nhận diện tài khoản Admin và chuyển thẳng vào
+  giao diện quản trị (/admin).
+- Khi đã đăng nhập, trên thanh trên cùng của website sẽ hiện nút
+  "Quản trị" để bạn quay lại bảng điều khiển bất cứ lúc nào.
+
+* LƯU Ý BẢO MẬT KHI ĐĂNG NHẬP:
+  - Nhập sai mật khẩu quá 5 lần liên tiếp sẽ bị tạm khóa 15 phút
+    (chống dò mật khẩu).
+  - Tài khoản khách hàng đăng ký bình thường sẽ KHÔNG thể truy cập
+    vào trang /admin.
+
+
+2. THANH CÔNG CỤ TRÊN CÙNG TRONG TRANG /admin
+--------------------------------------------------------------------
+- Nhãn "Có thay đổi chưa lưu": Tự động hiện lên ngay khi bạn chỉnh sửa
+  bất kỳ nội dung nào ở Tab 3 - 7, đồng thời nút [Lưu tất cả] chuyển
+  màu đỏ nổi bật để nhắc bạn lưu lại.
+- [Xem website]: Mở trang chủ ở tab mới để kiểm tra thực tế.
+- [Lưu tất cả] (QUAN TRỌNG): Bấm nút này để lưu mọi thay đổi về
+  Sản phẩm, Mã khách hàng, Thương hiệu, Banner, Danh mục, Dịch vụ,
+  Combo, Trang trí và Đánh giá lên hệ thống.
+  (Riêng đổi trạng thái Đơn hàng / Lịch hẹn và Đổi mật khẩu Admin sẽ
+   tự động lưu ngay lập tức, không cần bấm "Lưu tất cả".)
+- [Đăng xuất]: Thoát phiên làm việc Admin khi dùng xong.
+
+
+3. HƯỚNG DẪN CHI TIẾT 7 TAB QUẢN TRỊ
+--------------------------------------------------------------------
+
+[TAB 1] ĐƠN HÀNG (Thống kê doanh thu, Lọc đơn & Xuất Excel)
+- 4 thẻ thống kê tổng quan ở đầu trang:
+  + Tổng đơn hàng & số đơn mới đang chờ gọi.
+  + Số đơn đã đặt cọc / hoàn tất.
+  + Doanh thu đã chốt (tính tổng tiền các đơn Đã cọc + Hoàn tất).
+  + Tổng giá trị toàn bộ đơn (trừ đơn đã hủy).
+- Tìm kiếm & Lọc: Gõ Mã đơn (NV-...), Tên khách hoặc SĐT và chọn
+  trạng thái để lọc nhanh.
+- Xuất Excel (CSV): Bấm nút xanh "Xuất Excel (CSV)" để tải bảng kê
+  đơn hàng (chuẩn tiếng Việt UTF-8, mở trực tiếp bằng Excel) phục vụ
+  làm sổ sách cuối tháng.
+- Trong từng đơn bạn xem được:
+  + Mã đơn, ngày giờ đặt, tên khách, SĐT (bấm để gọi ngay), địa chỉ.
+  + Lịch nhận đồ - trả đồ - ngày tiệc (nếu là đơn Cho thuê).
+  + Danh sách sản phẩm, hình thức (Thuê / Mua), size, số lượng, tổng tiền
+    và số tiền đặt cọc.
+  + ẢNH BILL CHUYỂN KHOẢN: Nếu khách đã tải ảnh xác nhận thanh toán,
+    ảnh hiện ngay dưới đơn -> bấm vào ảnh để mở phóng to đối chiếu.
+- Đổi trạng thái đơn ở góc phải:
+  Đơn mới -> Đã liên hệ -> Đã đặt cọc -> Hoàn tất (hoặc Đã hủy).
+  (Khách tra cứu ở /tra-cuu sẽ thấy thanh tiến độ cập nhật theo ngay.)
+
+[TAB 2] LỊCH HẸN (Atelier May đo + Trang trí Gia Tiên / Sự Kiện)
+- Tìm kiếm theo Mã lịch (AT-...), Tên khách, SĐT, loại dịch vụ và lọc
+  theo trạng thái.
+- Bấm "Xuất Excel (CSV)" để tải danh sách lịch hẹn về máy.
+- Hiển thị đầy đủ lịch khách gửi từ:
+  + Trang Atelier may đo (/atelier): kèm số đo CAD (Chiều cao, Ngực,
+    Eo, Mông và Size gợi ý).
+  + Trang Trang trí Gia Tiên (/trang-tri-gia-tien) và Trang trí Sự Kiện
+    (/trang-tri-su-kien): kèm gói quan tâm, tông màu và địa điểm.
+- Đổi trạng thái: Lịch mới -> Đã xác nhận -> Đã ghé / Xong / Đã hủy.
+
+[TAB 3] KHÁCH HÀNG (Quản lý thành viên đăng ký)
+- Xem danh sách toàn bộ khách hàng đã đăng ký tài khoản (Họ tên, SĐT,
+  Email, Địa chỉ, Ngày đăng ký, Số đơn hàng, Số lịch hẹn, Tổng chi tiêu).
+- Tìm kiếm nhanh theo tên/SĐT/email, bấm "Xuất Excel (CSV)" để lưu danh
+  sách chăm sóc khách thân thiết, hoặc xóa tài khoản nếu cần.
+
+[TAB 4] SẢN PHẨM (Chỉnh sửa chi tiết + Xem trước thẻ trực tiếp)
+- Có ô Tìm kiếm theo tên/mã SP và bộ lọc theo Danh mục ngay đầu tab.
+- Bấm "+ Thêm sản phẩm mới" để thêm mẫu mới.
+- Các thông tin chỉnh sửa được cho mỗi sản phẩm:
+  + Tên sản phẩm, Mã SP, Danh mục (Vest, Áo cưới, Áo dài, Đồ thiết kế,
+    Đồ thổ cẩm).
+  + Giá cho thuê (VNĐ) và Giá mua / may đo (VNĐ).
+  + Nhãn nổi bật (Badge): VD "Best Seller", "Mới 2026", "Độc Bản".
+  + Màu sắc và Kích thước: nhập phân tách bằng dấu phẩy.
+  + Chất liệu, Kỹ thuật chế tác thủ công và Mô tả chi tiết.
+  + Tích chọn "Hiện ở trang chủ" và "Nhận may đo".
+  + Tải Ảnh chính và Ảnh phụ chi tiết (Gallery) trực tiếp từ máy tính
+    hoặc điện thoại (ảnh tự lưu lên Supabase Storage).
+- XEM TRƯỚC TRỰC TIẾP: Cột bên phải hiển thị ngay thẻ sản phẩm thật
+  như ngoài trang web (bạn có thể bấm thử nút Thuê / Mua ngay trên thẻ
+  xem trước để kiểm tra giá và bố cục).
+-> Nhớ bấm [Lưu tất cả] sau khi chỉnh xong!
+
+[TAB 4] MÃ KHÁCH HÀNG (Ẩn hoàn toàn với công khai)
+- Giao diện người dùng KHÔNG quảng cáo hay hiện tên mã giảm giá nào.
+- Bạn tự tạo mã riêng (VD: VIP15, CUOI20...), đặt % giảm (1% - 90%),
+  bật/tắt kích hoạt và gửi riêng cho khách thân thiết qua Zalo/Showroom.
+- Khách có mã nhập vào ô "Mã khách hàng (nếu có)" ở trang /thanh-toan
+  để được trừ trực tiếp vào tổng đơn.
+-> Nhớ bấm [Lưu tất cả] sau khi chỉnh xong!
+
+[TAB 5] THƯƠNG HIỆU, QR & BANNER (Có Xem trước trực tiếp)
+1) Thông tin Thương hiệu, Tuyên ngôn & Liên hệ:
+   - Có khung Xem trước trực tiếp thanh Header + Logo + Tuyên ngôn ở
+     ngay phía trên.
+   - Chỉnh Tên thương hiệu, Tagline, Dịch vụ chính, Hotline, Link Zalo,
+     Địa chỉ Showroom (tự đồng bộ Google Maps), Giờ mở cửa, Email,
+     Nhãn nhỏ Tuyên ngôn, Tiêu đề Tuyên ngôn, Nội dung giới thiệu và
+     Ảnh Poster (/gioi-thieu).
+2) Tài khoản Ngân hàng (VietQR Đặt Cọc):
+   - Nhập Mã ngân hàng (MB, VCB, TCB, ACB, BIDV, VPB, TPB...), Số tài
+     khoản, Tên chủ TK (VIẾT HOA KHÔNG DẤU) và Tỷ lệ đặt cọc (%).
+   - Hệ thống tự tạo mã VietQR đúng số tiền cọc kèm nội dung chuyển khoản.
+3) Thông báo đơn mới qua Telegram (Tùy chọn):
+   - Điền Telegram Bot Token và Chat ID để nhận tin nhắn về điện thoại
+     mỗi khi có đơn mới, ảnh bill mới hoặc lịch hẹn mới.
+4) Banner Hero Trang Chủ:
+   - Thêm/xóa slide, chỉnh nhãn nhỏ, tiêu đề lớn, mô tả phụ, chữ & đường
+     dẫn của cả 2 nút bấm (CTA) và tải ảnh banner.
+   - Cột bên phải hiển thị khung Xem trước Banner trực tiếp ngay khi gõ.
+-> Nhớ bấm [Lưu tất cả] sau khi chỉnh xong!
+
+[TAB 6] DANH MỤC, STUDIO & TRANG TRÍ (Có Xem trước trực tiếp)
+- 5 Dòng Sản Phẩm Chủ Lực: Sửa tên, tên phụ (Subtitle), giá thuê từ,
+  nhãn số lượng (VD: 24+ thiết kế), mô tả, ảnh đại diện + Xem trước thẻ.
+- Dịch Vụ Studio (Makeup, Concept, Ngoại cảnh): Sửa tên, giá, nhãn,
+  thời lượng, mô tả, danh sách điểm nổi bật (mỗi dòng 1 ý), ảnh + Xem trước.
+- Gói Combo Trọn Gói (/dich-vu): Thêm/sửa/xóa gói Combo, chỉnh giá,
+  chọn gói nổi bật và nhập danh sách quyền lợi (mỗi dòng 1 ý).
+- Gói Trang Trí Gia Tiên (/trang-tri-gia-tien) & Trang Trí Sự Kiện
+  (/trang-tri-su-kien): Thêm/sửa/xóa gói, chọn "Gói nổi bật (viền vàng)",
+  nhập danh sách hạng mục trong gói (mỗi dòng 1 ý), tải ảnh + Xem trước thẻ.
+-> Nhớ bấm [Lưu tất cả] sau khi chỉnh xong!
+
+[TAB 7] ĐÁNH GIÁ & TÀI KHOẢN
+- Đánh giá khách hàng: Thêm/sửa/xóa nhận xét của khách kèm khung
+  Xem trước thẻ đánh giá (5 sao vàng) trực tiếp (nhớ bấm [Lưu tất cả]).
+- Đổi Tài Khoản / Mật Khẩu Admin:
+  + Nhập tên đăng nhập và mật khẩu mới (nên dài >= 12 ký tự có chữ hoa,
+    chữ thường, số, ký tự đặc biệt) -> bấm "Cập nhật mật khẩu".
+- Khôi phục dữ liệu mặc định: Đưa toàn bộ nội dung về trạng thái ban đầu.
+
+
+4. CÁC TÍNH NĂNG BẢO MẬT & SEO ĐANG HOẠT ĐỘNG TỰ ĐỘNG
+--------------------------------------------------------------------
+- Chống spam & dò mật khẩu (Rate Limiting) trên Đăng nhập, Đăng ký,
+  Đặt đơn, Gửi bill, Tra cứu và Kiểm tra mã khách hàng.
+- Kiểm tra tệp ảnh thật (Magic Bytes): Chỉ cho phép tải ảnh thật
+  (JPG, PNG, WebP, GIF, AVIF <= 8MB), chặn tệp giả mạo đổi đuôi.
+- Tra cứu bảo mật 2 yếu tố (/tra-cuu): Khách chưa đăng nhập phải nhập
+  đúng cả Số điện thoại + Mã đơn (NV-.../AT-...) và ảnh bill được ẩn
+  để bảo vệ thông tin ngân hàng. Khách đã đăng nhập thành viên tự động
+  xem toàn bộ đơn của mình.
+- SEO & Chia sẻ Zalo/Facebook: Khi gửi link 1 mẫu váy/vest cụ thể
+  (/san-pham/...), Zalo và Facebook tự động hiện đúng ảnh mẫu đó + tên
+  + giá thuê/mua.
+- Trang Chính sách & Hỏi đáp (/chinh-sach): Đã tích hợp đầy đủ quy định
+  cho thuê, may đo, đổi lịch và 6 câu hỏi thường gặp.
+- Tự động chống trùng lịch thuê theo từng mẫu váy/vest: Khi khách chọn
+  ngày nhận - trả ở /thanh-toan, hệ thống tự kiểm tra trùng lịch với các
+  đơn đang giữ và báo ngay (đồng thời hiện lịch đã giữ trên trang chi
+  tiết sản phẩm).
+- Trang Hồ sơ thành viên (/tai-khoan): Khách đã đăng nhập có thể tự cập
+  nhật họ tên, email, địa chỉ mặc định và đổi mật khẩu.
+
+
+5. LƯU Ý KHI BÀN GIAO & VẬN HÀNH
+--------------------------------------------------------------------
+1) Luôn bấm [Lưu tất cả] khi thấy nhãn "Có thay đổi chưa lưu".
+2) Sau khi nhận bàn giao, hãy đổi ngay Mật khẩu Admin, đổi Số tài khoản
+   ngân hàng VietQR.
+3) Ảnh tải lên nên dưới 2MB (JPG/WebP) để web mở nhanh trên điện thoại.
+
+====================================================================
+        CHÚC NOVERA KINH DOANH THÀNH CÔNG VÀ PHÁT TRIỂN!
+====================================================================

@@ -29,6 +29,8 @@ export interface CustomerUser {
   fullName: string
   phone: string
   email: string
+  address?: string
+  createdAt?: string
 }
 
 interface StoreContextValue {

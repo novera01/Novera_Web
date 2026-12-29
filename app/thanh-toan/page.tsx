@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import {
+  AlertTriangle,
   Building2,
   Calendar,
   Check,
@@ -38,17 +39,82 @@ export default function CheckoutPage() {
 
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
+  const [address, setAddress] = useState('')
+  const [rentalStartDate, setRentalStartDate] = useState('')
+  const [rentalEndDate, setRentalEndDate] = useState('')
+  const [eventDate, setEventDate] = useState('')
+  const [rentalChecking, setRentalChecking] = useState(false)
+  const [rentalConflicts, setRentalConflicts] = useState<
+    {
+      productId: string
+      productName: string
+      startDate: string
+      endDate: string
+    }[]
+  >([])
+  const [rentalCheckError, setRentalCheckError] = useState('')
+  const [rentalCheckedOk, setRentalCheckedOk] = useState(false)
 
   useEffect(() => {
     if (currentUser) {
       setName((prev) => prev || currentUser.fullName)
       setPhone((prev) => prev || currentUser.phone)
+      if (currentUser.address) {
+        setAddress((prev) => prev || currentUser.address || '')
+      }
     }
   }, [currentUser])
-  const [address, setAddress] = useState('')
-  const [rentalStartDate, setRentalStartDate] = useState('')
-  const [rentalEndDate, setRentalEndDate] = useState('')
-  const [eventDate, setEventDate] = useState('')
+
+  // Live check for overlapping rental schedules per product
+  useEffect(() => {
+    if (!hasRentalItems || !rentalStartDate || !rentalEndDate) {
+      setRentalConflicts([])
+      setRentalCheckError('')
+      setRentalCheckedOk(false)
+      return
+    }
+    if (rentalStartDate > rentalEndDate) {
+      setRentalConflicts([])
+      setRentalCheckError('Ngày trả đồ phải lớn hơn hoặc bằng ngày nhận đồ.')
+      setRentalCheckedOk(false)
+      return
+    }
+
+    let cancelled = false
+    setRentalChecking(true)
+    setRentalCheckError('')
+    fetch('/api/rentals/check', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        items: cart.map((i) => ({ id: i.id, name: i.name, mode: i.mode })),
+        rentalStartDate,
+        rentalEndDate,
+      }),
+    })
+      .then((r) => r.json())
+      .then((data) => {
+        if (cancelled) return
+        if (data.error) {
+          setRentalCheckError(data.error)
+          setRentalConflicts([])
+          setRentalCheckedOk(false)
+        } else {
+          setRentalConflicts(data.conflicts || [])
+          setRentalCheckedOk(Boolean(data.available))
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setRentalCheckError('')
+      })
+      .finally(() => {
+        if (!cancelled) setRentalChecking(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [hasRentalItems, rentalStartDate, rentalEndDate, cart])
   const [paymentMethod, setPaymentMethod] = useState<'showroom' | 'vietqr'>(
     'vietqr'
   )
@@ -381,6 +447,47 @@ export default function CheckoutPage() {
                     * Giá thuê đã bao gồm chỉnh sửa phom miễn phí và giặt hấp
                     chuyên nghiệp sau khi trả đồ.
                   </p>
+
+                  {/* Live Rental Availability Feedback */}
+                  {rentalChecking && (
+                    <div className="text-xs text-muted-foreground inline-flex items-center gap-1.5">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
+                      <span>Đang kiểm tra lịch trống của từng mẫu...</span>
+                    </div>
+                  )}
+                  {rentalCheckError && (
+                    <div className="p-3 rounded-xl bg-burgundy/10 border border-burgundy/30 text-xs text-burgundy font-medium flex items-start gap-2">
+                      <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                      <span>{rentalCheckError}</span>
+                    </div>
+                  )}
+                  {rentalConflicts.length > 0 && (
+                    <div className="p-3 rounded-xl bg-burgundy/10 border border-burgundy/30 text-xs text-burgundy space-y-1">
+                      <div className="font-bold flex items-center gap-1.5">
+                        <AlertTriangle className="h-4 w-4 shrink-0" />
+                        <span>Phát hiện trùng lịch thuê:</span>
+                      </div>
+                      {rentalConflicts.map((c, i) => (
+                        <div key={i}>
+                          • <strong>{c.productName}</strong> đã có khách giữ từ{' '}
+                          <strong>{c.startDate}</strong> đến{' '}
+                          <strong>{c.endDate}</strong>. Vui lòng chọn ngày khác
+                          hoặc đổi mẫu.
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {rentalCheckedOk &&
+                    !rentalChecking &&
+                    rentalConflicts.length === 0 && (
+                      <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-700 font-semibold flex items-center gap-1.5">
+                        <CheckCircle2 className="h-4 w-4 shrink-0" />
+                        <span>
+                          Tất cả mẫu thuê đều còn trống trong khoảng ngày bạn
+                          chọn!
+                        </span>
+                      </div>
+                    )}
                 </div>
               )}
 
@@ -452,7 +559,12 @@ export default function CheckoutPage() {
 
               <button
                 type="submit"
-                disabled={cart.length === 0 || submitting}
+                disabled={
+                  cart.length === 0 ||
+                  submitting ||
+                  rentalConflicts.length > 0 ||
+                  Boolean(rentalCheckError)
+                }
                 className="w-full py-3.5 rounded-full bg-primary hover:bg-accent text-primary-foreground text-xs uppercase tracking-[0.18em] font-semibold disabled:opacity-40 cursor-pointer flex items-center justify-center gap-2"
               >
                 {submitting && <Loader2 className="h-4 w-4 animate-spin" />}

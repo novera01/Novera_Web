@@ -29,6 +29,7 @@ export interface CustomerRecord {
   fullName: string
   phone: string
   email: string
+  address?: string
   passwordHash: string
   salt: string
   createdAt: string
@@ -39,6 +40,8 @@ export interface PublicCustomer {
   fullName: string
   phone: string
   email: string
+  address?: string
+  createdAt?: string
 }
 
 function hashPassword(password: string, salt: string): string {
@@ -314,6 +317,8 @@ export async function verifyCustomerCredentials(
     fullName: found.fullName,
     phone: found.phone,
     email: found.email,
+    address: found.address || '',
+    createdAt: found.createdAt,
   }
 }
 
@@ -340,5 +345,104 @@ export async function getUserSession(): Promise<PublicCustomer | null> {
     fullName: found.fullName,
     phone: found.phone,
     email: found.email,
+    address: found.address || '',
+    createdAt: found.createdAt,
   }
+}
+
+export async function updateCustomerProfile(
+  userId: string,
+  input: { fullName: string; email?: string; address?: string }
+): Promise<{ ok: true; user: PublicCustomer } | { ok: false; error: string }> {
+  const fullName = input.fullName.trim()
+  const email = (input.email || '').trim().toLowerCase()
+  const address = (input.address || '').trim()
+
+  if (!fullName) {
+    return { ok: false, error: 'Họ và tên không được để trống.' }
+  }
+
+  const customers = await readCustomers()
+  const idx = customers.findIndex((c) => c.id === userId)
+  if (idx === -1) {
+    return { ok: false, error: 'Không tìm thấy tài khoản.' }
+  }
+
+  if (
+    email &&
+    customers.some((c) => c.id !== userId && c.email?.toLowerCase() === email)
+  ) {
+    return { ok: false, error: 'Email này đã được sử dụng bởi tài khoản khác.' }
+  }
+
+  customers[idx] = {
+    ...customers[idx],
+    fullName,
+    email,
+    address,
+  }
+  await saveCustomers(customers)
+
+  return {
+    ok: true,
+    user: {
+      id: customers[idx].id,
+      fullName: customers[idx].fullName,
+      phone: customers[idx].phone,
+      email: customers[idx].email,
+      address: customers[idx].address || '',
+      createdAt: customers[idx].createdAt,
+    },
+  }
+}
+
+export async function changeCustomerPassword(
+  userId: string,
+  currentPassword: string,
+  newPassword: string
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (newPassword.length < 6) {
+    return { ok: false, error: 'Mật khẩu mới cần tối thiểu 6 ký tự.' }
+  }
+
+  const customers = await readCustomers()
+  const idx = customers.findIndex((c) => c.id === userId)
+  if (idx === -1) {
+    return { ok: false, error: 'Không tìm thấy tài khoản.' }
+  }
+
+  const currentHash = hashPassword(currentPassword, customers[idx].salt)
+  const valid = crypto.timingSafeEqual(
+    Buffer.from(currentHash),
+    Buffer.from(customers[idx].passwordHash)
+  )
+  if (!valid) {
+    return { ok: false, error: 'Mật khẩu hiện tại không đúng.' }
+  }
+
+  const newSalt = crypto.randomBytes(16).toString('hex')
+  customers[idx] = {
+    ...customers[idx],
+    salt: newSalt,
+    passwordHash: hashPassword(newPassword, newSalt),
+  }
+  await saveCustomers(customers)
+  return { ok: true }
+}
+
+export async function listCustomersForAdmin(): Promise<PublicCustomer[]> {
+  const customers = await readCustomers()
+  return customers.map((c) => ({
+    id: c.id,
+    fullName: c.fullName,
+    phone: c.phone,
+    email: c.email,
+    address: c.address || '',
+    createdAt: c.createdAt,
+  }))
+}
+
+export async function deleteCustomerById(id: string): Promise<void> {
+  const customers = await readCustomers()
+  await saveCustomers(customers.filter((c) => c.id !== id))
 }

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { findRentalConflicts } from '@/lib/rental-utils'
 import { checkRateLimit, getClientIp } from '@/lib/security'
 import { getAdminSession } from '@/lib/server-auth'
 import { readSiteContent } from '@/lib/server-content'
@@ -44,6 +45,43 @@ export async function POST(request: Request) {
         { error: 'Thiếu thông tin khách hàng hoặc giỏ hàng trống.' },
         { status: 400 }
       )
+    }
+
+    // Enforce rental date validity & conflict check on server
+    const hasRentItems = items.some(
+      (i: { mode?: string }) => i.mode === 'rent'
+    )
+    const rentalStartDate = body?.rentalStartDate
+      ? String(body.rentalStartDate).trim()
+      : undefined
+    const rentalEndDate = body?.rentalEndDate
+      ? String(body.rentalEndDate).trim()
+      : undefined
+
+    if (hasRentItems && rentalStartDate && rentalEndDate) {
+      if (rentalStartDate > rentalEndDate) {
+        return NextResponse.json(
+          { error: 'Ngày trả đồ phải lớn hơn hoặc bằng ngày nhận đồ.' },
+          { status: 400 }
+        )
+      }
+      const existingOrders = await readOrders()
+      const conflicts = findRentalConflicts(
+        existingOrders,
+        items,
+        rentalStartDate,
+        rentalEndDate
+      )
+      if (conflicts.length > 0) {
+        const first = conflicts[0]
+        return NextResponse.json(
+          {
+            error: `Mẫu "${first.productName}" đã có khách đặt thuê từ ${first.startDate} đến ${first.endDate}. Vui lòng chọn ngày khác hoặc mẫu khác.`,
+            conflicts,
+          },
+          { status: 409 }
+        )
+      }
     }
 
     const content = await readSiteContent()
