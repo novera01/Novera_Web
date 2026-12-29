@@ -1,6 +1,15 @@
 'use client'
 
-import { Calendar, Phone, RefreshCw, Trash2 } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import {
+  Calendar,
+  Download,
+  Phone,
+  RefreshCw,
+  Search,
+  Trash2,
+  TrendingUp,
+} from 'lucide-react'
 import { formatVND } from '@/lib/data'
 import type {
   BookingRecord,
@@ -9,7 +18,11 @@ import type {
   OrderStatus,
 } from '@/lib/server-records'
 
-const ORDER_STATUS_OPTIONS: { value: OrderStatus; label: string; color: string }[] = [
+const ORDER_STATUS_OPTIONS: {
+  value: OrderStatus
+  label: string
+  color: string
+}[] = [
   { value: 'moi', label: 'Đơn mới', color: 'bg-burgundy/12 text-burgundy' },
   { value: 'da_lien_he', label: 'Đã liên hệ', color: 'bg-amber-100 text-amber-800' },
   { value: 'da_coc', label: 'Đã đặt cọc', color: 'bg-blue-100 text-blue-800' },
@@ -28,6 +41,33 @@ const BOOKING_STATUS_OPTIONS: {
   { value: 'huy', label: 'Đã hủy', color: 'bg-secondary text-muted-foreground' },
 ]
 
+function csvEscape(val: unknown): string {
+  const s = String(val ?? '').replace(/\r?\n/g, ' ')
+  if (s.includes(',') || s.includes('"')) {
+    return `"${s.replace(/"/g, '""')}"`
+  }
+  return s
+}
+
+function downloadCsv(filename: string, headers: string[], rows: unknown[][]) {
+  const lines = [
+    headers.map(csvEscape).join(','),
+    ...rows.map((r) => r.map(csvEscape).join(',')),
+  ]
+  // UTF-8 BOM ensures Vietnamese diacritics display properly in Microsoft Excel
+  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], {
+    type: 'text/csv;charset=utf-8;',
+  })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
+  URL.revokeObjectURL(url)
+}
+
 interface OrdersPanelProps {
   orders: OrderRecord[]
   onRefresh: () => void
@@ -41,36 +81,206 @@ export function OrdersPanel({
   onUpdateStatus,
   onDelete,
 }: OrdersPanelProps) {
+  const [search, setSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState<'all' | OrderStatus>('all')
+
+  const stats = useMemo(() => {
+    const newCount = orders.filter((o) => o.status === 'moi').length
+    const confirmedOrders = orders.filter(
+      (o) => o.status === 'da_coc' || o.status === 'hoan_tat'
+    )
+    const confirmedRevenue = confirmedOrders.reduce((s, o) => s + o.total, 0)
+    const totalEstimated = orders
+      .filter((o) => o.status !== 'huy')
+      .reduce((s, o) => s + o.total, 0)
+    return {
+      totalCount: orders.length,
+      newCount,
+      confirmedCount: confirmedOrders.length,
+      confirmedRevenue,
+      totalEstimated,
+    }
+  }, [orders])
+
+  const filteredOrders = useMemo(() => {
+    return orders.filter((o) => {
+      if (statusFilter !== 'all' && o.status !== statusFilter) return false
+      if (!search.trim()) return true
+      const q = search.toLowerCase()
+      return (
+        o.code.toLowerCase().includes(q) ||
+        o.customerName.toLowerCase().includes(q) ||
+        o.phone.toLowerCase().includes(q)
+      )
+    })
+  }, [orders, search, statusFilter])
+
+  const handleExportOrders = () => {
+    const today = new Date().toISOString().slice(0, 10)
+    const statusLabel = (s: OrderStatus) =>
+      ORDER_STATUS_OPTIONS.find((x) => x.value === s)?.label || s
+
+    downloadCsv(
+      `novera-don-hang-${today}.csv`,
+      [
+        'Mã đơn',
+        'Ngày đặt',
+        'Khách hàng',
+        'Số điện thoại',
+        'Địa chỉ / Ghi chú',
+        'Thanh toán',
+        'Lịch thuê',
+        'Sản phẩm',
+        'Tổng tiền (VNĐ)',
+        'Tiền cọc (VNĐ)',
+        'Mã giảm',
+        'Trạng thái',
+        'Ảnh bill',
+      ],
+      filteredOrders.map((o) => [
+        o.code,
+        new Date(o.createdAt).toLocaleString('vi-VN'),
+        o.customerName,
+        o.phone,
+        o.address,
+        o.paymentMethod === 'vietqr' ? 'VietQR' : 'Showroom',
+        o.rentalStartDate
+          ? `${o.rentalStartDate} -> ${o.rentalEndDate || ''}`
+          : '',
+        o.items
+          .map(
+            (i) =>
+              `${i.name} (${i.mode === 'rent' ? 'Thuê' : 'Mua'} - ${i.size} x${i.quantity})`
+          )
+          .join(' | '),
+        o.total,
+        o.depositAmount,
+        o.promoCode || '',
+        statusLabel(o.status),
+        o.paymentProofUrl || '',
+      ])
+    )
+  }
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
+      {/* Revenue & Orders Overview Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="p-4 rounded-2xl bg-card border border-border">
+          <div className="text-[11px] uppercase tracking-wider text-muted-foreground">
+            Tổng đơn hàng
+          </div>
+          <div className="font-serif text-3xl font-bold text-foreground mt-1">
+            {stats.totalCount}
+          </div>
+          <div className="text-xs text-burgundy font-semibold mt-0.5">
+            {stats.newCount} đơn mới chờ gọi
+          </div>
+        </div>
+        <div className="p-4 rounded-2xl bg-card border border-border">
+          <div className="text-[11px] uppercase tracking-wider text-muted-foreground">
+            Đã đặt cọc / Hoàn tất
+          </div>
+          <div className="font-serif text-3xl font-bold text-emerald-700 mt-1">
+            {stats.confirmedCount}
+          </div>
+          <div className="text-xs text-muted-foreground mt-0.5">
+            Đơn đã chốt thành công
+          </div>
+        </div>
+        <div className="p-4 rounded-2xl bg-card border border-primary/40">
+          <div className="text-[11px] uppercase tracking-wider text-primary font-semibold flex items-center gap-1">
+            <TrendingUp className="h-3.5 w-3.5" />
+            <span>Doanh thu đã chốt</span>
+          </div>
+          <div className="font-serif text-2xl sm:text-3xl font-bold text-primary mt-1">
+            {formatVND(stats.confirmedRevenue)}
+          </div>
+          <div className="text-[11px] text-muted-foreground mt-0.5">
+            Tính đơn Đã cọc & Hoàn tất
+          </div>
+        </div>
+        <div className="p-4 rounded-2xl bg-card border border-border">
+          <div className="text-[11px] uppercase tracking-wider text-muted-foreground">
+            Tổng giá trị (trừ hủy)
+          </div>
+          <div className="font-serif text-2xl sm:text-3xl font-bold text-foreground mt-1">
+            {formatVND(stats.totalEstimated)}
+          </div>
+          <div className="text-[11px] text-muted-foreground mt-0.5">
+            Bao gồm đơn đang tư vấn
+          </div>
+        </div>
+      </div>
+
+      {/* Header + Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-serif text-2xl font-semibold">
-            Danh Sách Đơn Hàng & Đặt Thuê ({orders.length})
+            Danh Sách Đơn Hàng & Đặt Thuê ({filteredOrders.length}/{orders.length})
           </h2>
           <p className="text-xs text-muted-foreground">
-            Tự động lưu mỗi khi khách đặt tại trang Thanh toán. Admin có thể cập
-            nhật trạng thái xử lý ngay tại đây.
+            Tìm theo tên, SĐT, mã đơn, lọc theo trạng thái hoặc xuất file Excel
+            (CSV) để đối soát sổ sách.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onRefresh}
-          className="px-4 py-2 rounded-full border border-border bg-card hover:border-primary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-        >
-          <RefreshCw className="h-3.5 w-3.5" />
-          <span>Làm mới</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={filteredOrders.length === 0}
+            onClick={handleExportOrders}
+            className="px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span>Xuất Excel (CSV)</span>
+          </button>
+          <button
+            type="button"
+            onClick={onRefresh}
+            className="px-4 py-2 rounded-full border border-border bg-card hover:border-primary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            <span>Làm mới</span>
+          </button>
+        </div>
       </div>
 
-      {orders.length === 0 ? (
+      {/* Search & Status Filter */}
+      <div className="p-3.5 rounded-2xl bg-card border border-border flex flex-wrap items-center gap-3">
+        <div className="relative flex-1 min-w-[200px]">
+          <Search className="h-4 w-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Tìm theo mã NV-..., tên khách hoặc SĐT..."
+            className="w-full pl-9 pr-3 py-2 rounded-xl bg-background border border-border text-xs focus:outline-none focus:border-primary"
+          />
+        </div>
+        <select
+          value={statusFilter}
+          onChange={(e) =>
+            setStatusFilter(e.target.value as 'all' | OrderStatus)
+          }
+          className="px-3.5 py-2 rounded-xl bg-background border border-border text-xs font-semibold"
+        >
+          <option value="all">Tất cả trạng thái</option>
+          {ORDER_STATUS_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {filteredOrders.length === 0 ? (
         <div className="p-12 rounded-3xl bg-card border border-border text-center text-sm text-muted-foreground">
-          Chưa có đơn hàng nào. Khi khách đặt ở trang <strong>/thanh-toan</strong>
-          , đơn sẽ xuất hiện tại đây ngay lập tức.
+          {orders.length === 0
+            ? 'Chưa có đơn hàng nào. Khi khách đặt ở trang /thanh-toan, đơn sẽ xuất hiện tại đây ngay lập tức.'
+            : 'Không tìm thấy đơn hàng nào khớp với bộ lọc hiện tại.'}
         </div>
       ) : (
         <div className="space-y-4">
-          {orders.map((ord) => {
+          {filteredOrders.map((ord) => {
             const st =
               ORDER_STATUS_OPTIONS.find((s) => s.value === ord.status) ||
               ORDER_STATUS_OPTIONS[0]
@@ -84,7 +294,9 @@ export function OrdersPanel({
                     <span className="px-2.5 py-0.5 rounded-full bg-primary/12 text-primary font-mono text-xs font-bold">
                       {ord.code}
                     </span>
-                    <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${st.color}`}>
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${st.color}`}
+                    >
                       {st.label}
                     </span>
                     <span className="text-xs text-muted-foreground">
@@ -161,7 +373,8 @@ export function OrdersPanel({
                     ))}
                     <div className="pt-2 border-t border-border/70 flex justify-between font-bold text-sm">
                       <span>
-                        Tổng ({ord.paymentMethod === 'vietqr' ? 'VietQR' : 'Showroom'}
+                        Tổng (
+                        {ord.paymentMethod === 'vietqr' ? 'VietQR' : 'Showroom'}
                         {ord.promoCode ? ` • ${ord.promoCode}` : ''})
                       </span>
                       <span className="text-primary">
@@ -227,36 +440,129 @@ export function BookingsPanel({
   onUpdateStatus,
   onDelete,
 }: BookingsPanelProps) {
+  const [search, setSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState<'all' | BookingStatus>('all')
+
+  const filteredBookings = useMemo(() => {
+    return bookings.filter((b) => {
+      if (statusFilter !== 'all' && b.status !== statusFilter) return false
+      if (!search.trim()) return true
+      const q = search.toLowerCase()
+      return (
+        b.code.toLowerCase().includes(q) ||
+        b.fullName.toLowerCase().includes(q) ||
+        b.phone.toLowerCase().includes(q) ||
+        b.serviceType.toLowerCase().includes(q)
+      )
+    })
+  }, [bookings, search, statusFilter])
+
+  const handleExportBookings = () => {
+    const today = new Date().toISOString().slice(0, 10)
+    const statusLabel = (s: BookingStatus) =>
+      BOOKING_STATUS_OPTIONS.find((x) => x.value === s)?.label || s
+
+    downloadCsv(
+      `novera-lich-hen-${today}.csv`,
+      [
+        'Mã lịch',
+        'Ngày gửi',
+        'Khách hàng',
+        'Số điện thoại',
+        'Dịch vụ',
+        'Gói / Dòng sản phẩm',
+        'Ngày hẹn',
+        'Số đo / Tông màu',
+        'Ghi chú',
+        'Trạng thái',
+      ],
+      filteredBookings.map((b) => [
+        b.code,
+        new Date(b.createdAt).toLocaleString('vi-VN'),
+        b.fullName,
+        b.phone,
+        b.serviceType,
+        b.category,
+        b.visitDate || '',
+        b.metrics.height > 0
+          ? `Cao ${b.metrics.height} - Ngực ${b.metrics.bust} - Eo ${b.metrics.waist} - Mông ${b.metrics.hip} (${b.metrics.recommendedSize})`
+          : b.metrics.recommendedSize,
+        b.note || '',
+        statusLabel(b.status),
+      ])
+    )
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-serif text-2xl font-semibold">
-            Lịch Hẹn Atelier & Số Đo CAD ({bookings.length})
+            Lịch Hẹn Atelier & Trang Trí ({filteredBookings.length}/
+            {bookings.length})
           </h2>
           <p className="text-xs text-muted-foreground">
-            Danh sách khách đặt lịch may đo, thử váy và chụp ảnh từ trang
-            /atelier.
+            Danh sách khách đặt lịch may đo, thử váy, Trang trí Gia Tiên và Sự
+            Kiện.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onRefresh}
-          className="px-4 py-2 rounded-full border border-border bg-card hover:border-primary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-        >
-          <RefreshCw className="h-3.5 w-3.5" />
-          <span>Làm mới</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={filteredBookings.length === 0}
+            onClick={handleExportBookings}
+            className="px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span>Xuất Excel (CSV)</span>
+          </button>
+          <button
+            type="button"
+            onClick={onRefresh}
+            className="px-4 py-2 rounded-full border border-border bg-card hover:border-primary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            <span>Làm mới</span>
+          </button>
+        </div>
       </div>
 
-      {bookings.length === 0 ? (
+      {/* Search & Status Filter */}
+      <div className="p-3.5 rounded-2xl bg-card border border-border flex flex-wrap items-center gap-3">
+        <div className="relative flex-1 min-w-[200px]">
+          <Search className="h-4 w-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Tìm theo mã AT-..., tên khách, SĐT hoặc dịch vụ..."
+            className="w-full pl-9 pr-3 py-2 rounded-xl bg-background border border-border text-xs focus:outline-none focus:border-primary"
+          />
+        </div>
+        <select
+          value={statusFilter}
+          onChange={(e) =>
+            setStatusFilter(e.target.value as 'all' | BookingStatus)
+          }
+          className="px-3.5 py-2 rounded-xl bg-background border border-border text-xs font-semibold"
+        >
+          <option value="all">Tất cả trạng thái</option>
+          {BOOKING_STATUS_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {filteredBookings.length === 0 ? (
         <div className="p-12 rounded-3xl bg-card border border-border text-center text-sm text-muted-foreground">
-          Chưa có lịch hẹn nào. Khi khách gửi form ở trang{' '}
-          <strong>/atelier</strong>, lịch hẹn kèm số đo CAD sẽ hiển thị tại đây.
+          {bookings.length === 0
+            ? 'Chưa có lịch hẹn nào.'
+            : 'Không tìm thấy lịch hẹn nào khớp với bộ lọc hiện tại.'}
         </div>
       ) : (
         <div className="grid md:grid-cols-2 gap-4">
-          {bookings.map((bk) => {
+          {filteredBookings.map((bk) => {
             const st =
               BOOKING_STATUS_OPTIONS.find((s) => s.value === bk.status) ||
               BOOKING_STATUS_OPTIONS[0]
@@ -270,7 +576,9 @@ export function BookingsPanel({
                     <span className="px-2.5 py-0.5 rounded-full bg-primary/12 text-primary font-mono text-xs font-bold">
                       {bk.code}
                     </span>
-                    <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${st.color}`}>
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${st.color}`}
+                    >
                       {st.label}
                     </span>
                   </div>
@@ -313,12 +621,14 @@ export function BookingsPanel({
                     {bk.serviceType} • <strong>{bk.category}</strong>
                     {bk.visitDate ? ` • Ngày hẹn: ${bk.visitDate}` : ''}
                   </div>
-                  <div className="p-2.5 rounded-xl bg-secondary/50 text-xs text-foreground/90 mt-2">
-                    <strong>Số đo CAD:</strong> Cao {bk.metrics.height}cm • Ngực{' '}
-                    {bk.metrics.bust}cm • Eo {bk.metrics.waist}cm • Mông{' '}
-                    {bk.metrics.hip}cm (Size{' '}
-                    <strong>{bk.metrics.recommendedSize}</strong>)
-                  </div>
+                  {bk.metrics.height > 0 && (
+                    <div className="p-2.5 rounded-xl bg-secondary/50 text-xs text-foreground/90 mt-2">
+                      <strong>Số đo CAD:</strong> Cao {bk.metrics.height}cm •
+                      Ngực {bk.metrics.bust}cm • Eo {bk.metrics.waist}cm • Mông{' '}
+                      {bk.metrics.hip}cm (Size{' '}
+                      <strong>{bk.metrics.recommendedSize}</strong>)
+                    </div>
+                  )}
                   {bk.note && (
                     <div className="text-xs text-muted-foreground italic pt-1">
                       “{bk.note}”

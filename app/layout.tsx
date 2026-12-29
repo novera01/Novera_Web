@@ -2,10 +2,14 @@ import type { Metadata } from 'next'
 import { StoreProvider } from '@/lib/store'
 import './globals.css'
 
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL || 'https://novera-web-tau.vercel.app'
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: 'NOVERA — Designer Fashion | May • Bán • Cho Thuê',
   description:
-    'NOVERA Designer Fashion — Chuyên nhận May, Bán, Cho Thuê Vest, Áo cưới, Áo dài, Đồ thiết kế, Đồ thổ cẩm cùng dịch vụ Makeup, Concept, Ngoại cảnh tại 282 Tôn Đức Thắng, phường Bắc Gia Nghĩa, Lâm Đồng.',
+    'NOVERA Designer Fashion — Chuyên nhận May, Bán, Cho Thuê Vest, Áo cưới, Áo dài, Đồ thiết kế, Đồ thổ cẩm cùng dịch vụ Makeup, Concept, Ngoại cảnh, Trang trí Gia Tiên & Sự Kiện tại 282 Tôn Đức Thắng, phường Bắc Gia Nghĩa, Lâm Đồng.',
   icons: {
     icon: '/images/novera-logo.jpg',
     shortcut: '/images/novera-logo.jpg',
@@ -14,8 +18,10 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'NOVERA — Designer Fashion | May • Bán • Cho Thuê',
     description:
-      'Chuyên nhận May, Bán, Cho Thuê Vest, Áo cưới, Áo dài, Đồ thiết kế, Đồ thổ cẩm & Makeup, Concept, Ngoại cảnh.',
+      'Chuyên nhận May, Bán, Cho Thuê Vest, Áo cưới, Áo dài, Đồ thiết kế, Đồ thổ cẩm & Makeup, Concept, Ngoại cảnh, Trang trí Gia Tiên – Sự Kiện.',
     images: ['/images/novera-logo.jpg'],
+    type: 'website',
+    locale: 'vi_VN',
   },
 }
 

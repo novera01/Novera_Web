@@ -95,6 +95,11 @@ export default function Footer() {
                   Tra cứu đơn hàng & lịch hẹn
                 </Link>
               </li>
+              <li>
+                <Link href="/chinh-sach" className="hover:text-primary">
+                  Chính sách cho thuê, may đo & FAQ
+                </Link>
+              </li>
             </ul>
           </div>
 
