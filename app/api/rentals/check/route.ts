@@ -33,6 +33,18 @@ export async function POST(request: Request) {
       return NextResponse.json({ available: true, conflicts: [] })
     }
 
+    const today = new Date().toISOString().slice(0, 10)
+    if (rentalStartDate < today) {
+      return NextResponse.json(
+        {
+          available: false,
+          error: 'Ngày nhận đồ không thể là ngày trong quá khứ.',
+          conflicts: [],
+        },
+        { status: 400 }
+      )
+    }
+
     if (rentalStartDate > rentalEndDate) {
       return NextResponse.json(
         {

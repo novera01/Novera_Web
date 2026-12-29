@@ -2,8 +2,10 @@ import { NextResponse } from 'next/server'
 import { checkRateLimit, getClientIp } from '@/lib/security'
 import {
   changeCustomerPassword,
+  createUserSession,
   getUserSession,
   updateCustomerProfile,
+  USER_SESSION_COOKIE,
 } from '@/lib/server-auth'
 
 export async function PATCH(request: Request) {
@@ -39,7 +41,17 @@ export async function PATCH(request: Request) {
       if (!res.ok) {
         return NextResponse.json({ error: res.error }, { status: 400 })
       }
-      return NextResponse.json({ ok: true })
+      // Refresh session cookie on current device (all other devices' old cookies are now invalid)
+      const freshToken = await createUserSession(user.id)
+      const response = NextResponse.json({ ok: true })
+      response.cookies.set(USER_SESSION_COOKIE, freshToken, {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production',
+        path: '/',
+        maxAge: 60 * 60 * 24 * 7,
+      })
+      return response
     }
 
     const res = await updateCustomerProfile(user.id, {

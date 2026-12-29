@@ -323,23 +323,36 @@ export async function verifyCustomerCredentials(
 }
 
 export async function createUserSession(userId: string): Promise<string> {
-  const record = await getOrInitAuthRecord()
+  const [record, customers] = await Promise.all([
+    getOrInitAuthRecord(),
+    readCustomers(),
+  ])
+  const found = customers.find((c) => c.id === userId)
+  const userSalt = found?.salt || ''
   const payload = `${userId}:${Date.now()}`
-  return signToken(payload, record.secret)
+  return signToken(payload, `${record.secret}:${userSalt}`)
 }
 
 export async function getUserSession(): Promise<PublicCustomer | null> {
   const cookieStore = await cookies()
   const token = cookieStore.get(USER_SESSION_COOKIE)?.value
   if (!token) return null
-  const record = await getOrInitAuthRecord()
-  const payload = verifyToken(token, record.secret)
-  if (!payload) return null
-  const userId = payload.split(':')[0]
+  const lastDot = token.lastIndexOf('.')
+  if (lastDot === -1) return null
+  const rawPayload = token.slice(0, lastDot)
+  const userId = rawPayload.split(':')[0]
   if (!userId) return null
-  const customers = await readCustomers()
+
+  const [record, customers] = await Promise.all([
+    getOrInitAuthRecord(),
+    readCustomers(),
+  ])
   const found = customers.find((c) => c.id === userId)
   if (!found) return null
+
+  const verified = verifyToken(token, `${record.secret}:${found.salt}`)
+  if (!verified) return null
+
   return {
     id: found.id,
     fullName: found.fullName,

@@ -37,12 +37,13 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json()
-    const fullName = String(body?.fullName || '').trim()
-    const phone = String(body?.phone || '').trim()
+    const fullName = String(body?.fullName || '').trim().slice(0, 100)
+    const phone = String(body?.phone || '').trim().slice(0, 20)
+    const phoneDigits = phone.replace(/[^0-9]/g, '')
 
-    if (!fullName || !phone) {
+    if (!fullName || phoneDigits.length < 9 || phoneDigits.length > 12) {
       return NextResponse.json(
-        { error: 'Vui lòng nhập họ tên và số điện thoại.' },
+        { error: 'Vui lòng nhập họ tên và số điện thoại hợp lệ (9–12 chữ số).' },
         { status: 400 }
       )
     }
@@ -55,9 +56,9 @@ export async function POST(request: Request) {
       createdAt: new Date().toISOString(),
       fullName,
       phone,
-      serviceType: String(body?.serviceType || 'May đo riêng'),
-      category: String(body?.category || 'Áo Cưới'),
-      visitDate: String(body?.visitDate || ''),
+      serviceType: String(body?.serviceType || 'May đo riêng').slice(0, 80),
+      category: String(body?.category || 'Áo Cưới').slice(0, 80),
+      visitDate: String(body?.visitDate || '').slice(0, 20),
       metrics: body?.metrics || {
         height: 165,
         bust: 86,
@@ -65,7 +66,7 @@ export async function POST(request: Request) {
         hip: 92,
         recommendedSize: 'S',
       },
-      note: String(body?.note || ''),
+      note: String(body?.note || '').slice(0, 500),
       status: 'moi',
     }
 

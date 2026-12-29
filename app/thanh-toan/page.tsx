@@ -73,6 +73,13 @@ export default function CheckoutPage() {
       setRentalCheckedOk(false)
       return
     }
+    const today = new Date().toISOString().slice(0, 10)
+    if (rentalStartDate < today) {
+      setRentalConflicts([])
+      setRentalCheckError('Ngày nhận đồ không thể là ngày trong quá khứ.')
+      setRentalCheckedOk(false)
+      return
+    }
     if (rentalStartDate > rentalEndDate) {
       setRentalConflicts([])
       setRentalCheckError('Ngày trả đồ phải lớn hơn hoặc bằng ngày nhận đồ.')
@@ -218,7 +225,7 @@ export default function CheckoutPage() {
           customerName: name,
           phone,
           paymentMethod,
-          total,
+          total: data.order.total,
           depositAmount: data.order.depositAmount,
           rentalStartDate: data.order.rentalStartDate,
           rentalEndDate: data.order.rentalEndDate,
@@ -414,6 +421,7 @@ export default function CheckoutPage() {
                       <input
                         required
                         type="date"
+                        min={new Date().toISOString().slice(0, 10)}
                         value={rentalStartDate}
                         onChange={(e) => setRentalStartDate(e.target.value)}
                         className="w-full px-3 py-2 rounded-xl bg-card border border-border text-xs"
@@ -426,6 +434,10 @@ export default function CheckoutPage() {
                       <input
                         required
                         type="date"
+                        min={
+                          rentalStartDate ||
+                          new Date().toISOString().slice(0, 10)
+                        }
                         value={rentalEndDate}
                         onChange={(e) => setRentalEndDate(e.target.value)}
                         className="w-full px-3 py-2 rounded-xl bg-card border border-border text-xs"
