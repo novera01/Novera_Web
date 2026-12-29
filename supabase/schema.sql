@@ -45,17 +45,33 @@ create table if not exists public.novera_customers (
 create index if not exists idx_novera_customers_phone on public.novera_customers (phone);
 create index if not exists idx_novera_customers_email on public.novera_customers (email);
 
+-- 3C. Bảng lưu Đánh giá Sản phẩm (Khách đăng nhập gửi -> Admin duyệt)
+create table if not exists public.novera_reviews (
+  id text primary key,
+  product_id text not null,
+  user_id text not null,
+  status text not null default 'pending',
+  payload jsonb not null,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_novera_reviews_product on public.novera_reviews (product_id);
+create index if not exists idx_novera_reviews_status on public.novera_reviews (status);
+create index if not exists idx_novera_reviews_created on public.novera_reviews (created_at desc);
+
 -- 4. Bật Row Level Security & cấp quyền cho service_role
 alter table public.novera_kv enable row level security;
 alter table public.novera_orders enable row level security;
 alter table public.novera_bookings enable row level security;
 alter table public.novera_customers enable row level security;
+alter table public.novera_reviews enable row level security;
 
 grant usage on schema public to service_role;
 grant all on table public.novera_kv to service_role;
 grant all on table public.novera_orders to service_role;
 grant all on table public.novera_bookings to service_role;
 grant all on table public.novera_customers to service_role;
+grant all on table public.novera_reviews to service_role;
 
 -- 5. Tạo Storage Bucket công khai cho ảnh upload từ Admin
 insert into storage.buckets (id, name, public)

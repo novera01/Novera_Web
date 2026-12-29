@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import SiteShell from '@/components/site-shell'
 import ProductCard from '@/components/product-card'
+import ProductReviews from '@/components/product-reviews'
 import { formatVND, OrderMode } from '@/lib/data'
 import { useStore } from '@/lib/store'
 
@@ -296,6 +297,8 @@ export default function ProductDetailClient({
             </div>
           </div>
         </div>
+
+        <ProductReviews productId={product.id} productName={product.name} />
 
         {related.length > 0 && (
           <div className="space-y-6 pt-6 border-t border-border">

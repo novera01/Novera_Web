@@ -138,8 +138,16 @@
 -> Nhớ bấm [Lưu tất cả] sau khi chỉnh xong!
 
 [TAB 7] ĐÁNH GIÁ & TÀI KHOẢN
-- Đánh giá khách hàng: Thêm/sửa/xóa nhận xét của khách kèm khung
-  Xem trước thẻ đánh giá (5 sao vàng) trực tiếp (nhớ bấm [Lưu tất cả]).
+- Duyệt đánh giá sản phẩm từ khách hàng:
+  + Khách đã đăng nhập thành viên có thể chọn 1-5 sao và viết cảm nhận
+    tại từng trang chi tiết sản phẩm (/san-pham/...).
+  + Đánh giá mới vào trạng thái "Chờ duyệt" (kèm thông báo Telegram và
+    số đỏ trên tab). Admin bấm [Duyệt hiển thị] để cho hiện ra web,
+    có thể viết thêm "Phản hồi của NOVERA", hoặc bấm [Ẩn] / [Xóa].
+  + Hệ thống tự gắn nhãn "Đã trải nghiệm tại NOVERA" nếu SĐT khách
+    từng có đơn hàng hợp lệ.
+- Cảm nhận nổi bật trang chủ: Thêm/sửa/xóa nhận xét hiển thị ở cuối
+  trang chủ kèm khung Xem trước trực tiếp (nhớ bấm [Lưu tất cả]).
 - Đổi Tài Khoản / Mật Khẩu Admin:
   + Nhập tên đăng nhập và mật khẩu mới (nên dài >= 12 ký tự có chữ hoa,
     chữ thường, số, ký tự đặc biệt) -> bấm "Cập nhật mật khẩu".

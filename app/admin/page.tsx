@@ -34,6 +34,7 @@ import {
   OrdersPanel,
 } from '@/components/admin/orders-bookings-panel'
 import ProductsEditor from '@/components/admin/products-editor'
+import ReviewsPanel from '@/components/admin/reviews-panel'
 import { SiteContent } from '@/lib/content-types'
 import type {
   BookingRecord,
@@ -41,6 +42,7 @@ import type {
   OrderRecord,
   OrderStatus,
 } from '@/lib/server-records'
+import type { ReviewRecord, ReviewStatus } from '@/lib/server-reviews'
 import { useStore } from '@/lib/store'
 
 type TabId =
@@ -65,6 +67,7 @@ export default function AdminDashboardPage() {
   const [orders, setOrders] = useState<OrderRecord[]>([])
   const [bookings, setBookings] = useState<BookingRecord[]>([])
   const [customers, setCustomers] = useState<AdminCustomerItem[]>([])
+  const [reviews, setReviews] = useState<ReviewRecord[]>([])
   const [activeTab, setActiveTab] = useState<TabId>('orders')
   const [saving, setSaving] = useState(false)
   const [toast, setToast] = useState<{ type: 'ok' | 'err'; msg: string } | null>(
@@ -88,12 +91,13 @@ export default function AdminDashboardPage() {
         setAdminUsername(authData.username || 'admin')
         setNewUsername(authData.username || 'admin')
 
-        const [contentRes, ordersRes, bookingsRes, customersRes] =
+        const [contentRes, ordersRes, bookingsRes, customersRes, reviewsRes] =
           await Promise.all([
             fetch('/api/content', { cache: 'no-store' }),
             fetch('/api/orders', { cache: 'no-store' }),
             fetch('/api/bookings', { cache: 'no-store' }),
             fetch('/api/customers', { cache: 'no-store' }),
+            fetch('/api/reviews?scope=admin', { cache: 'no-store' }),
           ])
         if (contentRes.ok) {
           const fresh = (await contentRes.json()) as SiteContent
@@ -112,6 +116,10 @@ export default function AdminDashboardPage() {
         if (customersRes.ok) {
           const d = await customersRes.json()
           setCustomers(d.customers || [])
+        }
+        if (reviewsRes.ok) {
+          const d = await reviewsRes.json()
+          setReviews(d.reviews || [])
         }
       } finally {
         setCheckingAuth(false)
@@ -279,6 +287,43 @@ export default function AdminDashboardPage() {
     }
   }
 
+  const updateReview = async (
+    id: string,
+    status: ReviewStatus,
+    adminReply?: string
+  ) => {
+    const res = await fetch('/api/reviews', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, status, adminReply }),
+    })
+    if (res.ok) {
+      const data = await res.json()
+      setReviews((prev) => prev.map((r) => (r.id === id ? data.review : r)))
+      showToast(
+        'ok',
+        status === 'approved'
+          ? 'Đã duyệt hiển thị đánh giá!'
+          : status === 'rejected'
+            ? 'Đã ẩn đánh giá.'
+            : 'Đã cập nhật đánh giá.'
+      )
+    } else {
+      showToast('err', 'Không thể cập nhật đánh giá.')
+    }
+  }
+
+  const deleteReview = async (id: string) => {
+    if (!confirm('Xóa vĩnh viễn đánh giá này?')) return
+    const res = await fetch(`/api/reviews?id=${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    })
+    if (res.ok) {
+      setReviews((prev) => prev.filter((r) => r.id !== id))
+      showToast('ok', 'Đã xóa đánh giá.')
+    }
+  }
+
   if (checkingAuth || !authorized) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center gap-2 text-muted-foreground text-sm">
@@ -290,6 +335,7 @@ export default function AdminDashboardPage() {
 
   const newOrdersCount = orders.filter((o) => o.status === 'moi').length
   const newBookingsCount = bookings.filter((b) => b.status === 'moi').length
+  const pendingReviewsCount = reviews.filter((r) => r.status === 'pending').length
 
   const TABS: {
     id: TabId
@@ -326,7 +372,12 @@ export default function AdminDashboardPage() {
     },
     { id: 'brand', label: 'Thương hiệu, QR & Banner', icon: ImageIcon },
     { id: 'catalog', label: 'Danh mục, Studio & Trang trí', icon: Layers },
-    { id: 'account', label: 'Đánh giá & Tài khoản', icon: Settings },
+    {
+      id: 'account',
+      label: 'Đánh giá & Tài khoản',
+      icon: Settings,
+      badge: pendingReviewsCount,
+    },
   ]
 
   return (
@@ -607,14 +658,21 @@ export default function AdminDashboardPage() {
           <CatalogDecorEditor draft={draft} onChange={setDraft} />
         )}
 
-        {/* TAB 5: TESTIMONIALS (WITH LIVE CARD PREVIEW) & ADMIN ACCOUNT */}
+        {/* TAB 5: PRODUCT REVIEWS MODERATION, TESTIMONIALS & ADMIN ACCOUNT */}
         {activeTab === 'account' && (
-          <div className="grid lg:grid-cols-12 gap-6 items-start">
-            <div className="lg:col-span-7 space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="font-serif text-2xl font-semibold">
-                  Đánh Giá Khách Hàng (Xem trước trực tiếp)
-                </h2>
+          <div className="space-y-8">
+            <ReviewsPanel
+              reviews={reviews}
+              onUpdate={updateReview}
+              onDelete={deleteReview}
+            />
+
+            <div className="grid lg:grid-cols-12 gap-6 items-start">
+              <div className="lg:col-span-7 space-y-4">
+                <div className="flex items-center justify-between">
+                  <h2 className="font-serif text-2xl font-semibold">
+                    Cảm Nhận Nổi Bật Trang Chủ (Xem trước trực tiếp)
+                  </h2>
                 <button
                   type="button"
                   onClick={() =>
@@ -776,6 +834,7 @@ export default function AdminDashboardPage() {
                   <span>Khôi phục mặc định</span>
                 </button>
               </div>
+            </div>
             </div>
           </div>
         )}
