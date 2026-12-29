@@ -5,46 +5,9 @@ import { ArrowRight, Check, Phone, Sparkles } from 'lucide-react'
 import SiteShell from '@/components/site-shell'
 import { useStore } from '@/lib/store'
 
-const COMBOS = [
-  {
-    name: 'Combo Thanh Xuân Concept',
-    tag: 'Gói Studio',
-    price: '3.900.000đ',
-    items: [
-      '01 trang phục tự chọn (Áo dài / Đầm thiết kế / Thổ cẩm)',
-      '01 layout Makeup & làm tóc nghệ thuật',
-      'Chụp 01 concept Studio ánh sáng tự nhiên',
-      'Bàn giao 15 ảnh chỉnh màu cao cấp + toàn bộ file gốc',
-    ],
-  },
-  {
-    name: 'Combo Ngày Cưới Hoàn Hảo',
-    tag: 'Gói Cưới Trọn Gói',
-    featured: true,
-    price: '11.500.000đ',
-    items: [
-      '01 Áo cưới thiết kế + 01 Áo dài cưới + 01 Vest chú rể',
-      'Makeup cô dâu ngày cưới + dặm lại tiệc tối',
-      'Chụp phóng sự / concept studio trước ngày cưới',
-      'Tặng phụ kiện cài tóc, voan cài & hoa cầm tay',
-    ],
-  },
-  {
-    name: 'Combo Ngoại Cảnh Cao Nguyên',
-    tag: 'Gói Ngoại Cảnh',
-    price: '14.900.000đ',
-    items: [
-      '03 bộ trang phục tự chọn (Áo cưới, Vest, Đồ thổ cẩm)',
-      'Makeup & đổi 3 kiểu tóc theo từng bối cảnh',
-      'Ekip chụp 1 ngày tại Lâm Đồng / Đà Lạt',
-      'Tặng Album Photobook 30x30 + 02 ảnh cổng ép gỗ',
-    ],
-  },
-]
-
 export default function StudioServicesPage() {
   const { siteContent } = useStore()
-  const { brand, studioServices } = siteContent
+  const { brand, studioServices, studioCombos } = siteContent
   const hotlineHref = `tel:${brand.hotline.replace(/[^0-9+]/g, '')}`
 
   return (
@@ -128,9 +91,9 @@ export default function StudioServicesPage() {
           </div>
 
           <div className="grid md:grid-cols-3 gap-6">
-            {COMBOS.map((combo) => (
+            {studioCombos.map((combo) => (
               <div
-                key={combo.name}
+                key={combo.id}
                 className={`rounded-3xl p-6 sm:p-7 border flex flex-col justify-between gap-6 ${
                   combo.featured
                     ? 'bg-gradient-to-b from-card to-secondary/70 border-primary shadow-xl'

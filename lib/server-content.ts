@@ -19,6 +19,10 @@ function mergeWithDefaults(parsed: Partial<SiteContent>): SiteContent {
       ...DEFAULT_SITE_CONTENT.brand,
       ...(parsed.brand || {}),
     },
+    studioCombos:
+      Array.isArray(parsed.studioCombos) && parsed.studioCombos.length > 0
+        ? parsed.studioCombos
+        : DEFAULT_SITE_CONTENT.studioCombos,
     decorGiaTien:
       Array.isArray(parsed.decorGiaTien) && parsed.decorGiaTien.length > 0
         ? parsed.decorGiaTien

@@ -2,34 +2,35 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
-  Bell,
   Calendar,
   Check,
   ClipboardList,
   ExternalLink,
+  Eye,
   Image as ImageIcon,
   Layers,
   Loader2,
   LogOut,
   Plus,
-  QrCode,
   RotateCcw,
   Save,
   Settings,
   ShieldCheck,
   ShoppingBag,
+  Star,
   Tag,
   Trash2,
 } from 'lucide-react'
-import ImageUploadField from '@/components/admin/image-upload-field'
+import BrandHeroEditor from '@/components/admin/brand-hero-editor'
+import CatalogDecorEditor from '@/components/admin/catalog-decor-editor'
 import {
   BookingsPanel,
   OrdersPanel,
 } from '@/components/admin/orders-bookings-panel'
+import ProductsEditor from '@/components/admin/products-editor'
 import { SiteContent } from '@/lib/content-types'
-import { CategoryId, Product } from '@/lib/data'
 import type {
   BookingRecord,
   BookingStatus,
@@ -54,6 +55,7 @@ export default function AdminDashboardPage() {
   const [checkingAuth, setCheckingAuth] = useState(true)
   const [authorized, setAuthorized] = useState(false)
   const [adminUsername, setAdminUsername] = useState('')
+  const [savedSnapshot, setSavedSnapshot] = useState<string>('')
   const [draft, setDraft] = useState<SiteContent>(siteContent)
   const [orders, setOrders] = useState<OrderRecord[]>([])
   const [bookings, setBookings] = useState<BookingRecord[]>([])
@@ -63,7 +65,6 @@ export default function AdminDashboardPage() {
     null
   )
 
-  // Account password update state
   const [newUsername, setNewUsername] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [updatingAuth, setUpdatingAuth] = useState(false)
@@ -90,6 +91,7 @@ export default function AdminDashboardPage() {
           const fresh = (await contentRes.json()) as SiteContent
           setDraft(fresh)
           setSiteContent(fresh)
+          setSavedSnapshot(JSON.stringify(fresh))
         }
         if (ordersRes.ok) {
           const d = await ordersRes.json()
@@ -105,6 +107,11 @@ export default function AdminDashboardPage() {
     }
     init()
   }, [router, setSiteContent])
+
+  const hasUnsavedChanges = useMemo(() => {
+    if (!savedSnapshot) return false
+    return JSON.stringify(draft) !== savedSnapshot
+  }, [draft, savedSnapshot])
 
   const showToast = (type: 'ok' | 'err', msg: string) => {
     setToast({ type, msg })
@@ -124,6 +131,7 @@ export default function AdminDashboardPage() {
         showToast('err', data.error || 'Lưu thay đổi thất bại.')
       } else {
         setSiteContent(draft)
+        setSavedSnapshot(JSON.stringify(draft))
         showToast('ok', 'Đã lưu toàn bộ thay đổi lên website!')
       }
     } catch {
@@ -142,6 +150,7 @@ export default function AdminDashboardPage() {
     if (res.ok && data.content) {
       setDraft(data.content)
       setSiteContent(data.content)
+      setSavedSnapshot(JSON.stringify(data.content))
       showToast('ok', 'Đã khôi phục dữ liệu mặc định.')
     }
   }
@@ -239,50 +248,6 @@ export default function AdminDashboardPage() {
     }
   }
 
-  // Product helpers
-  const addNewProduct = () => {
-    const firstCat = draft.categories[0]
-    const newProd: Product = {
-      id: `sp-${Date.now()}`,
-      code: `NV-${draft.products.length + 1}`,
-      name: 'Thiết Kế Mới NOVERA',
-      category: (firstCat?.id || 'ao-cuoi') as CategoryId,
-      categoryName: firstCat?.name || 'Áo Cưới',
-      buyPrice: 12000000,
-      rentPrice: 2500000,
-      badge: 'Mới 2026',
-      image: '/images/ao-cuoi.jpg',
-      gallery: ['/images/ao-cuoi.jpg'],
-      colors: ['Trắng Ngọc Trai'],
-      sizes: ['S', 'M', 'L', 'May đo'],
-      material: 'Lụa & ren cao cấp',
-      craftsmanship: 'Chế tác thủ công tại Atelier NOVERA',
-      description: 'Mô tả thiết kế mới...',
-      featured: true,
-      supportsTailoring: true,
-    }
-    setDraft({ ...draft, products: [newProd, ...draft.products] })
-  }
-
-  const updateProduct = (index: number, patch: Partial<Product>) => {
-    const next = [...draft.products]
-    const merged = { ...next[index], ...patch }
-    if (patch.category) {
-      const cat = draft.categories.find((c) => c.id === patch.category)
-      if (cat) merged.categoryName = cat.name
-    }
-    if (patch.image) {
-      merged.gallery = [patch.image, ...merged.gallery.filter((g) => g !== patch.image).slice(0, 2)]
-    }
-    next[index] = merged
-    setDraft({ ...draft, products: next })
-  }
-
-  const deleteProduct = (index: number) => {
-    const next = draft.products.filter((_, i) => i !== index)
-    setDraft({ ...draft, products: next })
-  }
-
   if (checkingAuth || !authorized) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center gap-2 text-muted-foreground text-sm">
@@ -313,8 +278,16 @@ export default function AdminDashboardPage() {
       icon: Calendar,
       badge: newBookingsCount,
     },
-    { id: 'products', label: `Sản phẩm (${draft.products.length})`, icon: ShoppingBag },
-    { id: 'promos', label: `Mã khuyến mãi (${draft.promoCodes.length})`, icon: Tag },
+    {
+      id: 'products',
+      label: `Sản phẩm (${draft.products.length})`,
+      icon: ShoppingBag,
+    },
+    {
+      id: 'promos',
+      label: `Mã khách hàng (${draft.promoCodes.length})`,
+      icon: Tag,
+    },
     { id: 'brand', label: 'Thương hiệu, QR & Banner', icon: ImageIcon },
     { id: 'catalog', label: 'Danh mục, Studio & Trang trí', icon: Layers },
     { id: 'account', label: 'Đánh giá & Tài khoản', icon: Settings },
@@ -324,14 +297,19 @@ export default function AdminDashboardPage() {
     <div className="min-h-screen bg-background text-foreground pb-20">
       {/* Sticky Top Admin Bar */}
       <header className="sticky top-0 z-40 glass-light border-b border-border shadow-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-18 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="h-9 w-9 rounded-full bg-burgundy text-burgundy-foreground flex items-center justify-center">
               <ShieldCheck className="h-5 w-5" />
             </div>
             <div>
-              <div className="font-serif text-xl font-bold text-foreground leading-none">
-                {draft.brand.name} CMS Admin
+              <div className="font-serif text-xl font-bold text-foreground leading-none flex items-center gap-2">
+                <span>{draft.brand.name} CMS Admin</span>
+                {hasUnsavedChanges && (
+                  <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-sans text-[10px] font-bold">
+                    Có thay đổi chưa lưu
+                  </span>
+                )}
               </div>
               <div className="text-[11px] text-muted-foreground">
                 Đang đăng nhập: <strong>{adminUsername}</strong>
@@ -353,7 +331,11 @@ export default function AdminDashboardPage() {
               type="button"
               onClick={handleSaveAll}
               disabled={saving}
-              className="px-5 py-2 rounded-full bg-primary hover:bg-accent text-primary-foreground text-xs uppercase tracking-wider font-semibold inline-flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50"
+              className={`px-5 py-2 rounded-full text-xs uppercase tracking-wider font-semibold inline-flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50 transition-all ${
+                hasUnsavedChanges
+                  ? 'bg-burgundy hover:opacity-95 text-white ring-2 ring-burgundy/30'
+                  : 'bg-primary hover:bg-accent text-primary-foreground'
+              }`}
             >
               {saving ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -428,7 +410,7 @@ export default function AdminDashboardPage() {
           />
         )}
 
-        {/* TAB 0B: ATELIER BOOKINGS */}
+        {/* TAB 0B: BOOKINGS */}
         {activeTab === 'bookings' && (
           <BookingsPanel
             bookings={bookings}
@@ -438,216 +420,9 @@ export default function AdminDashboardPage() {
           />
         )}
 
-        {/* TAB 1: PRODUCTS CRUD */}
+        {/* TAB 1: PRODUCTS + LIVE PREVIEW */}
         {activeTab === 'products' && (
-          <div className="space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="font-serif text-2xl font-semibold">
-                  Quản Lý Sản Phẩm & Hình Ảnh
-                </h2>
-                <p className="text-xs text-muted-foreground">
-                  Thêm mới, xóa, đổi ảnh trực tiếp từ máy tính, chỉnh giá bán &
-                  giá thuê cho từng sản phẩm.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={addNewProduct}
-                className="px-4 py-2.5 rounded-full bg-burgundy text-burgundy-foreground text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <Plus className="h-4 w-4" />
-                <span>Thêm sản phẩm mới</span>
-              </button>
-            </div>
-
-            <div className="space-y-4">
-              {draft.products.map((prod, idx) => (
-                <div
-                  key={prod.id}
-                  className="p-5 rounded-3xl bg-card border border-border shadow-xs space-y-4"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-border/70">
-                    <div className="flex items-center gap-2.5">
-                      <span className="px-2.5 py-0.5 rounded-full bg-secondary text-xs font-mono font-bold text-primary">
-                        {prod.code}
-                      </span>
-                      <span className="font-serif text-lg font-semibold">
-                        {prod.name}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <label className="inline-flex items-center gap-1.5 text-xs font-medium cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={Boolean(prod.featured)}
-                          onChange={(e) =>
-                            updateProduct(idx, { featured: e.target.checked })
-                          }
-                          className="accent-[#B68942]"
-                        />
-                        <span>Hiện ở trang chủ</span>
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => deleteProduct(idx)}
-                        className="text-xs text-burgundy hover:underline inline-flex items-center gap-1 cursor-pointer"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                        <span>Xóa</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold">Tên sản phẩm</label>
-                      <input
-                        value={prod.name}
-                        onChange={(e) =>
-                          updateProduct(idx, { name: e.target.value })
-                        }
-                        className="w-full px-3 py-2 rounded-xl bg-background border border-border text-sm"
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold">Mã SP</label>
-                      <input
-                        value={prod.code}
-                        onChange={(e) =>
-                          updateProduct(idx, { code: e.target.value })
-                        }
-                        className="w-full px-3 py-2 rounded-xl bg-background border border-border text-sm"
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold">Danh mục</label>
-                      <select
-                        value={prod.category}
-                        onChange={(e) =>
-                          updateProduct(idx, {
-                            category: e.target.value as CategoryId,
-                          })
-                        }
-                        className="w-full px-3 py-2 rounded-xl bg-background border border-border text-sm"
-                      >
-                        {draft.categories.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold">
-                        Giá cho thuê (VNĐ)
-                      </label>
-                      <input
-                        type="number"
-                        value={prod.rentPrice}
-                        onChange={(e) =>
-                          updateProduct(idx, {
-                            rentPrice: Number(e.target.value) || 0,
-                          })
-                        }
-                        className="w-full px-3 py-2 rounded-xl bg-background border border-border text-sm"
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold">
-                        Giá mua / may đo (VNĐ)
-                      </label>
-                      <input
-                        type="number"
-                        value={prod.buyPrice}
-                        onChange={(e) =>
-                          updateProduct(idx, {
-                            buyPrice: Number(e.target.value) || 0,
-                          })
-                        }
-                        className="w-full px-3 py-2 rounded-xl bg-background border border-border text-sm"
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold">
-                        Nhãn nổi bật (Badge)
-                      </label>
-                      <input
-                        value={prod.badge || ''}
-                        onChange={(e) =>
-                          updateProduct(idx, { badge: e.target.value })
-                        }
-                        placeholder="Best Seller / Mới 2026 / Độc Bản"
-                        className="w-full px-3 py-2 rounded-xl bg-background border border-border text-sm"
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold">
-                        Màu sắc (phân tách bằng dấu phẩy)
-                      </label>
-                      <input
-                        value={prod.colors.join(', ')}
-                        onChange={(e) =>
-                          updateProduct(idx, {
-                            colors: e.target.value
-                              .split(',')
-                              .map((s) => s.trim())
-                              .filter(Boolean),
-                          })
-                        }
-                        className="w-full px-3 py-2 rounded-xl bg-background border border-border text-sm"
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold">
-                        Kích thước (phân tách bằng dấu phẩy)
-                      </label>
-                      <input
-                        value={prod.sizes.join(', ')}
-                        onChange={(e) =>
-                          updateProduct(idx, {
-                            sizes: e.target.value
-                              .split(',')
-                              .map((s) => s.trim())
-                              .filter(Boolean),
-                          })
-                        }
-                        className="w-full px-3 py-2 rounded-xl bg-background border border-border text-sm"
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold">Chất liệu</label>
-                      <input
-                        value={prod.material}
-                        onChange={(e) =>
-                          updateProduct(idx, { material: e.target.value })
-                        }
-                        className="w-full px-3 py-2 rounded-xl bg-background border border-border text-sm"
-                      />
-                    </div>
-                  </div>
-
-                  <ImageUploadField
-                    label="Hình ảnh sản phẩm (Tải từ máy hoặc dán link)"
-                    value={prod.image}
-                    onChange={(url) => updateProduct(idx, { image: url })}
-                  />
-
-                  <div className="space-y-1">
-                    <label className="text-xs font-semibold">Mô tả chi tiết</label>
-                    <textarea
-                      rows={2}
-                      value={prod.description}
-                      onChange={(e) =>
-                        updateProduct(idx, { description: e.target.value })
-                      }
-                      className="w-full px-3 py-2 rounded-xl bg-background border border-border text-sm"
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+          <ProductsEditor draft={draft} onChange={setDraft} />
         )}
 
         {/* TAB 2: PROMO CODES */}
@@ -656,11 +431,11 @@ export default function AdminDashboardPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="font-serif text-2xl font-semibold">
-                  Quản Lý Mã Khuyến Mãi
+                  Quản Lý Mã Khách Hàng Thân Thiết (Ẩn với công khai)
                 </h2>
                 <p className="text-xs text-muted-foreground">
-                  Chỉnh sửa phần trăm giảm giá (10% – 30% hoặc tùy chọn), thêm
-                  mã mới hoặc tạm khóa mã.
+                  Mã hoàn toàn ẩn khỏi giao diện khách. Chỉ khách được bạn cấp
+                  mã mới nhập được ở bước Thanh toán.
                 </p>
               </div>
               <button
@@ -671,9 +446,9 @@ export default function AdminDashboardPage() {
                     promoCodes: [
                       ...draft.promoCodes,
                       {
-                        code: `NOVERA${15 + draft.promoCodes.length * 5}`,
+                        code: `VIP${10 + draft.promoCodes.length * 5}`,
                         percent: 15,
-                        label: 'Ưu đãi sự kiện đặc biệt',
+                        label: 'Ưu đãi khách hàng thân thiết',
                         active: true,
                       },
                     ],
@@ -682,7 +457,7 @@ export default function AdminDashboardPage() {
                 className="px-4 py-2.5 rounded-full bg-burgundy text-burgundy-foreground text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Plus className="h-4 w-4" />
-                <span>Thêm mã khuyến mãi</span>
+                <span>Thêm mã mới</span>
               </button>
             </div>
 
@@ -760,7 +535,7 @@ export default function AdminDashboardPage() {
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-xs font-semibold">Mô tả ưu đãi</label>
+                    <label className="text-xs font-semibold">Ghi chú nội bộ</label>
                     <input
                       value={promo.label}
                       onChange={(e) => {
@@ -777,726 +552,23 @@ export default function AdminDashboardPage() {
           </div>
         )}
 
-        {/* TAB 3: BRAND SETTINGS & HERO SLIDES */}
+        {/* TAB 3: BRAND, QR & HERO SLIDES + LIVE PREVIEW */}
         {activeTab === 'brand' && (
-          <div className="space-y-8">
-            <div className="p-6 rounded-3xl bg-card border border-border space-y-4">
-              <h2 className="font-serif text-2xl font-semibold">
-                Thông Tin Thương Hiệu & Liên Hệ
-              </h2>
-              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {[
-                  { key: 'name' as const, label: 'Tên thương hiệu' },
-                  { key: 'tagline' as const, label: 'Dòng phụ (Tagline)' },
-                  { key: 'servicesText' as const, label: 'Dịch vụ chính' },
-                  { key: 'promoText' as const, label: 'Tiêu đề khuyến mãi' },
-                  { key: 'hotline' as const, label: 'Hotline' },
-                  { key: 'zaloUrl' as const, label: 'Link Zalo' },
-                  { key: 'address' as const, label: 'Địa chỉ Showroom' },
-                  { key: 'hours' as const, label: 'Giờ mở cửa' },
-                  { key: 'email' as const, label: 'Email' },
-                ].map((f) => (
-                  <div key={f.key} className="space-y-1">
-                    <label className="text-xs font-semibold">{f.label}</label>
-                    <input
-                      value={draft.brand[f.key]}
-                      onChange={(e) =>
-                        setDraft({
-                          ...draft,
-                          brand: { ...draft.brand, [f.key]: e.target.value },
-                        })
-                      }
-                      className="w-full px-3 py-2 rounded-xl bg-background border border-border text-sm"
-                    />
-                  </div>
-                ))}
-              </div>
-
-              <div className="space-y-3 pt-2">
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold">
-                    Tiêu đề Tuyên ngôn (Manifesto)
-                  </label>
-                  <input
-                    value={draft.brand.manifestoTitle}
-                    onChange={(e) =>
-                      setDraft({
-                        ...draft,
-                        brand: {
-                          ...draft.brand,
-                          manifestoTitle: e.target.value,
-                        },
-                      })
-                    }
-                    className="w-full px-3 py-2 rounded-xl bg-background border border-border text-sm"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold">
-                    Nội dung giới thiệu thương hiệu
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={draft.brand.manifestoDescription}
-                    onChange={(e) =>
-                      setDraft({
-                        ...draft,
-                        brand: {
-                          ...draft.brand,
-                          manifestoDescription: e.target.value,
-                        },
-                      })
-                    }
-                    className="w-full px-3 py-2 rounded-xl bg-background border border-border text-sm"
-                  />
-                </div>
-                <ImageUploadField
-                  label="Ảnh Poster Thương Hiệu"
-                  value={draft.brand.posterImage}
-                  onChange={(url) =>
-                    setDraft({
-                      ...draft,
-                      brand: { ...draft.brand, posterImage: url },
-                    })
-                  }
-                />
-              </div>
-            </div>
-
-            {/* VietQR Bank & Telegram Notification Settings */}
-            <div className="grid lg:grid-cols-2 gap-6">
-              <div className="p-6 rounded-3xl bg-card border border-border space-y-4">
-                <div className="flex items-center gap-2">
-                  <QrCode className="h-5 w-5 text-primary" />
-                  <h2 className="font-serif text-2xl font-semibold">
-                    Tài Khoản Ngân Hàng (VietQR Đặt Cọc)
-                  </h2>
-                </div>
-                <div className="grid sm:grid-cols-2 gap-3">
-                  <div className="space-y-1">
-                    <label className="text-xs font-semibold">
-                      Mã ngân hàng (VD: MB, VCB, TCB, ACB, BIDV)
-                    </label>
-                    <input
-                      value={draft.brand.bankId}
-                      onChange={(e) =>
-                        setDraft({
-                          ...draft,
-                          brand: {
-                            ...draft.brand,
-                            bankId: e.target.value.toUpperCase(),
-                          },
-                        })
-                      }
-                      className="w-full px-3 py-2 rounded-xl bg-background border border-border text-sm font-mono uppercase"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-xs font-semibold">
-                      Tỷ lệ đặt cọc (%)
-                    </label>
-                    <input
-                      type="number"
-                      min={10}
-                      max={100}
-                      value={draft.brand.depositPercent}
-                      onChange={(e) =>
-                        setDraft({
-                          ...draft,
-                          brand: {
-                            ...draft.brand,
-                            depositPercent: Number(e.target.value) || 30,
-                          },
-                        })
-                      }
-                      className="w-full px-3 py-2 rounded-xl bg-background border border-border text-sm"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-xs font-semibold">Số tài khoản</label>
-                    <input
-                      value={draft.brand.bankAccountNo}
-                      onChange={(e) =>
-                        setDraft({
-                          ...draft,
-                          brand: {
-                            ...draft.brand,
-                            bankAccountNo: e.target.value,
-                          },
-                        })
-                      }
-                      className="w-full px-3 py-2 rounded-xl bg-background border border-border text-sm font-mono"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-xs font-semibold">
-                      Tên chủ tài khoản (không dấu)
-                    </label>
-                    <input
-                      value={draft.brand.bankAccountName}
-                      onChange={(e) =>
-                        setDraft({
-                          ...draft,
-                          brand: {
-                            ...draft.brand,
-                            bankAccountName: e.target.value.toUpperCase(),
-                          },
-                        })
-                      }
-                      className="w-full px-3 py-2 rounded-xl bg-background border border-border text-sm uppercase"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div className="p-6 rounded-3xl bg-card border border-border space-y-4">
-                <div className="flex items-center gap-2">
-                  <Bell className="h-5 w-5 text-primary" />
-                  <h2 className="font-serif text-2xl font-semibold">
-                    Thông Báo Đơn Mới Qua Telegram
-                  </h2>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Tùy chọn: điền Bot Token & Chat ID để nhận tin nhắn ngay trên
-                  điện thoại mỗi khi có khách đặt đơn hoặc đặt lịch Atelier.
-                </p>
-                <div className="space-y-3">
-                  <div className="space-y-1">
-                    <label className="text-xs font-semibold">
-                      Telegram Bot Token
-                    </label>
-                    <input
-                      value={draft.brand.telegramBotToken || ''}
-                      onChange={(e) =>
-                        setDraft({
-                          ...draft,
-                          brand: {
-                            ...draft.brand,
-                            telegramBotToken: e.target.value,
-                          },
-                        })
-                      }
-                      placeholder="123456:ABC-DEF..."
-                      className="w-full px-3 py-2 rounded-xl bg-background border border-border text-xs font-mono"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-xs font-semibold">
-                      Telegram Chat ID
-                    </label>
-                    <input
-                      value={draft.brand.telegramChatId || ''}
-                      onChange={(e) =>
-                        setDraft({
-                          ...draft,
-                          brand: {
-                            ...draft.brand,
-                            telegramChatId: e.target.value,
-                          },
-                        })
-                      }
-                      placeholder="-100123456789 hoặc ID cá nhân"
-                      className="w-full px-3 py-2 rounded-xl bg-background border border-border text-xs font-mono"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Hero Slides */}
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="font-serif text-2xl font-semibold">
-                  Banner Hero Trang Chủ ({draft.heroSlides.length} slide)
-                </h2>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setDraft({
-                      ...draft,
-                      heroSlides: [
-                        ...draft.heroSlides,
-                        {
-                          id: `slide-${Date.now()}`,
-                          eyebrow: 'BỘ SƯU TẬP MỚI',
-                          title: 'Tiêu Đề Banner Mới',
-                          subtitle: 'Mô tả ngắn về chương trình hoặc bộ sưu tập.',
-                          image: '/images/ao-cuoi.jpg',
-                          ctaPrimaryLabel: 'Khám phá ngay',
-                          ctaPrimaryHref: '/san-pham',
-                          ctaSecondaryLabel: 'Đặt lịch hẹn',
-                          ctaSecondaryHref: '/atelier',
-                        },
-                      ],
-                    })
-                  }
-                  className="px-4 py-2 rounded-full bg-burgundy text-burgundy-foreground text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Plus className="h-4 w-4" />
-                  <span>Thêm slide</span>
-                </button>
-              </div>
-
-              {draft.heroSlides.map((s, idx) => (
-                <div
-                  key={s.id}
-                  className="p-5 rounded-3xl bg-card border border-border space-y-4"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-widest text-primary">
-                      Slide #{idx + 1}
-                    </span>
-                    {draft.heroSlides.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setDraft({
-                            ...draft,
-                            heroSlides: draft.heroSlides.filter(
-                              (_, i) => i !== idx
-                            ),
-                          })
-                        }
-                        className="text-xs text-burgundy hover:underline cursor-pointer"
-                      >
-                        Xóa slide
-                      </button>
-                    )}
-                  </div>
-                  <div className="grid md:grid-cols-2 gap-4">
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold">Nhãn nhỏ phía trên</label>
-                      <input
-                        value={s.eyebrow}
-                        onChange={(e) => {
-                          const next = [...draft.heroSlides]
-                          next[idx] = { ...s, eyebrow: e.target.value }
-                          setDraft({ ...draft, heroSlides: next })
-                        }}
-                        className="w-full px-3 py-2 rounded-xl bg-background border border-border text-sm"
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold">Tiêu đề lớn</label>
-                      <input
-                        value={s.title}
-                        onChange={(e) => {
-                          const next = [...draft.heroSlides]
-                          next[idx] = { ...s, title: e.target.value }
-                          setDraft({ ...draft, heroSlides: next })
-                        }}
-                        className="w-full px-3 py-2 rounded-xl bg-background border border-border text-sm"
-                      />
-                    </div>
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-xs font-semibold">Mô tả phụ</label>
-                    <textarea
-                      rows={2}
-                      value={s.subtitle}
-                      onChange={(e) => {
-                        const next = [...draft.heroSlides]
-                        next[idx] = { ...s, subtitle: e.target.value }
-                        setDraft({ ...draft, heroSlides: next })
-                      }}
-                      className="w-full px-3 py-2 rounded-xl bg-background border border-border text-sm"
-                    />
-                  </div>
-                  <ImageUploadField
-                    label="Ảnh Banner Slide"
-                    value={s.image}
-                    onChange={(url) => {
-                      const next = [...draft.heroSlides]
-                      next[idx] = { ...s, image: url }
-                      setDraft({ ...draft, heroSlides: next })
-                    }}
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
+          <BrandHeroEditor draft={draft} onChange={setDraft} />
         )}
 
-        {/* TAB 4: CATEGORIES & STUDIO SERVICES */}
+        {/* TAB 4: CATEGORIES, STUDIO, COMBOS & DECOR + LIVE PREVIEW */}
         {activeTab === 'catalog' && (
-          <div className="space-y-8">
-            <div className="space-y-4">
-              <h2 className="font-serif text-2xl font-semibold">
-                5 Dòng Sản Phẩm Chủ Lực
-              </h2>
-              <div className="grid md:grid-cols-2 gap-4">
-                {draft.categories.map((c, idx) => (
-                  <div
-                    key={c.id}
-                    className="p-5 rounded-3xl bg-card border border-border space-y-3"
-                  >
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="space-y-1">
-                        <label className="text-xs font-semibold">Tên dòng</label>
-                        <input
-                          value={c.name}
-                          onChange={(e) => {
-                            const next = [...draft.categories]
-                            next[idx] = { ...c, name: e.target.value }
-                            setDraft({ ...draft, categories: next })
-                          }}
-                          className="w-full px-3 py-2 rounded-xl bg-background border border-border text-sm"
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <label className="text-xs font-semibold">
-                          Giá thuê từ (VNĐ)
-                        </label>
-                        <input
-                          type="number"
-                          value={c.startingRent}
-                          onChange={(e) => {
-                            const next = [...draft.categories]
-                            next[idx] = {
-                              ...c,
-                              startingRent: Number(e.target.value) || 0,
-                            }
-                            setDraft({ ...draft, categories: next })
-                          }}
-                          className="w-full px-3 py-2 rounded-xl bg-background border border-border text-sm"
-                        />
-                      </div>
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold">Mô tả</label>
-                      <textarea
-                        rows={2}
-                        value={c.description}
-                        onChange={(e) => {
-                          const next = [...draft.categories]
-                          next[idx] = { ...c, description: e.target.value }
-                          setDraft({ ...draft, categories: next })
-                        }}
-                        className="w-full px-3 py-2 rounded-xl bg-background border border-border text-sm"
-                      />
-                    </div>
-                    <ImageUploadField
-                      label="Ảnh đại diện dòng sản phẩm"
-                      value={c.image}
-                      onChange={(url) => {
-                        const next = [...draft.categories]
-                        next[idx] = { ...c, image: url }
-                        setDraft({ ...draft, categories: next })
-                      }}
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="space-y-4">
-              <h2 className="font-serif text-2xl font-semibold">
-                Dịch Vụ Studio (Makeup • Concept • Ngoại Cảnh)
-              </h2>
-              <div className="space-y-4">
-                {draft.studioServices.map((srv, idx) => (
-                  <div
-                    key={srv.id}
-                    className="p-5 rounded-3xl bg-card border border-border space-y-3"
-                  >
-                    <div className="grid md:grid-cols-3 gap-3">
-                      <div className="space-y-1">
-                        <label className="text-xs font-semibold">Tên dịch vụ</label>
-                        <input
-                          value={srv.name}
-                          onChange={(e) => {
-                            const next = [...draft.studioServices]
-                            next[idx] = { ...srv, name: e.target.value }
-                            setDraft({ ...draft, studioServices: next })
-                          }}
-                          className="w-full px-3 py-2 rounded-xl bg-background border border-border text-sm"
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <label className="text-xs font-semibold">Giá hiển thị</label>
-                        <input
-                          value={srv.priceFrom}
-                          onChange={(e) => {
-                            const next = [...draft.studioServices]
-                            next[idx] = { ...srv, priceFrom: e.target.value }
-                            setDraft({ ...draft, studioServices: next })
-                          }}
-                          className="w-full px-3 py-2 rounded-xl bg-background border border-border text-sm"
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <label className="text-xs font-semibold">Nhãn (Tag)</label>
-                        <input
-                          value={srv.tag}
-                          onChange={(e) => {
-                            const next = [...draft.studioServices]
-                            next[idx] = { ...srv, tag: e.target.value }
-                            setDraft({ ...draft, studioServices: next })
-                          }}
-                          className="w-full px-3 py-2 rounded-xl bg-background border border-border text-sm"
-                        />
-                      </div>
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold">Mô tả dịch vụ</label>
-                      <textarea
-                        rows={2}
-                        value={srv.summary}
-                        onChange={(e) => {
-                          const next = [...draft.studioServices]
-                          next[idx] = { ...srv, summary: e.target.value }
-                          setDraft({ ...draft, studioServices: next })
-                        }}
-                        className="w-full px-3 py-2 rounded-xl bg-background border border-border text-sm"
-                      />
-                    </div>
-                    <ImageUploadField
-                      label="Ảnh dịch vụ"
-                      value={srv.image}
-                      onChange={(url) => {
-                        const next = [...draft.studioServices]
-                        next[idx] = { ...srv, image: url }
-                        setDraft({ ...draft, studioServices: next })
-                      }}
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Decor Gia Tiên Packages */}
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="font-serif text-2xl font-semibold">
-                  Gói Dịch Vụ Trang Trí Gia Tiên ({draft.decorGiaTien.length})
-                </h2>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setDraft({
-                      ...draft,
-                      decorGiaTien: [
-                        ...draft.decorGiaTien,
-                        {
-                          id: `gt-${Date.now()}`,
-                          name: 'Gói Gia Tiên Mới',
-                          tag: 'Thiết kế riêng',
-                          priceFrom: 'Từ 6.500.000đ',
-                          summary: 'Mô tả gói trang trí gia tiên...',
-                          highlights: ['Hạng mục 1', 'Hạng mục 2'],
-                          image: '/images/gia-tien.jpg',
-                        },
-                      ],
-                    })
-                  }
-                  className="px-4 py-2 rounded-full bg-burgundy text-burgundy-foreground text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  <span>Thêm gói Gia Tiên</span>
-                </button>
-              </div>
-              <div className="space-y-4">
-                {draft.decorGiaTien.map((pkg, idx) => (
-                  <div
-                    key={pkg.id}
-                    className="p-5 rounded-3xl bg-card border border-border space-y-3"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-semibold text-sm text-primary">
-                        {pkg.name}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setDraft({
-                            ...draft,
-                            decorGiaTien: draft.decorGiaTien.filter(
-                              (_, i) => i !== idx
-                            ),
-                          })
-                        }
-                        className="text-xs text-burgundy hover:underline cursor-pointer"
-                      >
-                        Xóa gói
-                      </button>
-                    </div>
-                    <div className="grid md:grid-cols-3 gap-3">
-                      <input
-                        value={pkg.name}
-                        onChange={(e) => {
-                          const next = [...draft.decorGiaTien]
-                          next[idx] = { ...pkg, name: e.target.value }
-                          setDraft({ ...draft, decorGiaTien: next })
-                        }}
-                        placeholder="Tên gói"
-                        className="px-3 py-2 rounded-xl bg-background border border-border text-sm"
-                      />
-                      <input
-                        value={pkg.priceFrom}
-                        onChange={(e) => {
-                          const next = [...draft.decorGiaTien]
-                          next[idx] = { ...pkg, priceFrom: e.target.value }
-                          setDraft({ ...draft, decorGiaTien: next })
-                        }}
-                        placeholder="Giá từ..."
-                        className="px-3 py-2 rounded-xl bg-background border border-border text-sm"
-                      />
-                      <input
-                        value={pkg.tag}
-                        onChange={(e) => {
-                          const next = [...draft.decorGiaTien]
-                          next[idx] = { ...pkg, tag: e.target.value }
-                          setDraft({ ...draft, decorGiaTien: next })
-                        }}
-                        placeholder="Nhãn nổi bật"
-                        className="px-3 py-2 rounded-xl bg-background border border-border text-sm"
-                      />
-                    </div>
-                    <textarea
-                      rows={2}
-                      value={pkg.summary}
-                      onChange={(e) => {
-                        const next = [...draft.decorGiaTien]
-                        next[idx] = { ...pkg, summary: e.target.value }
-                        setDraft({ ...draft, decorGiaTien: next })
-                      }}
-                      className="w-full px-3 py-2 rounded-xl bg-background border border-border text-sm"
-                    />
-                    <ImageUploadField
-                      label="Ảnh minh họa gói Gia Tiên"
-                      value={pkg.image}
-                      onChange={(url) => {
-                        const next = [...draft.decorGiaTien]
-                        next[idx] = { ...pkg, image: url }
-                        setDraft({ ...draft, decorGiaTien: next })
-                      }}
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Decor Sự Kiện Packages */}
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="font-serif text-2xl font-semibold">
-                  Gói Dịch Vụ Trang Trí Sự Kiện ({draft.decorSuKien.length})
-                </h2>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setDraft({
-                      ...draft,
-                      decorSuKien: [
-                        ...draft.decorSuKien,
-                        {
-                          id: `sk-${Date.now()}`,
-                          name: 'Gói Trang Trí Sự Kiện Mới',
-                          tag: 'Concept riêng',
-                          priceFrom: 'Từ 5.000.000đ',
-                          summary: 'Mô tả gói trang trí sự kiện...',
-                          highlights: ['Hạng mục 1', 'Hạng mục 2'],
-                          image: '/images/su-kien.jpg',
-                        },
-                      ],
-                    })
-                  }
-                  className="px-4 py-2 rounded-full bg-burgundy text-burgundy-foreground text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  <span>Thêm gói Sự Kiện</span>
-                </button>
-              </div>
-              <div className="space-y-4">
-                {draft.decorSuKien.map((pkg, idx) => (
-                  <div
-                    key={pkg.id}
-                    className="p-5 rounded-3xl bg-card border border-border space-y-3"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-semibold text-sm text-primary">
-                        {pkg.name}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setDraft({
-                            ...draft,
-                            decorSuKien: draft.decorSuKien.filter(
-                              (_, i) => i !== idx
-                            ),
-                          })
-                        }
-                        className="text-xs text-burgundy hover:underline cursor-pointer"
-                      >
-                        Xóa gói
-                      </button>
-                    </div>
-                    <div className="grid md:grid-cols-3 gap-3">
-                      <input
-                        value={pkg.name}
-                        onChange={(e) => {
-                          const next = [...draft.decorSuKien]
-                          next[idx] = { ...pkg, name: e.target.value }
-                          setDraft({ ...draft, decorSuKien: next })
-                        }}
-                        placeholder="Tên gói"
-                        className="px-3 py-2 rounded-xl bg-background border border-border text-sm"
-                      />
-                      <input
-                        value={pkg.priceFrom}
-                        onChange={(e) => {
-                          const next = [...draft.decorSuKien]
-                          next[idx] = { ...pkg, priceFrom: e.target.value }
-                          setDraft({ ...draft, decorSuKien: next })
-                        }}
-                        placeholder="Giá từ..."
-                        className="px-3 py-2 rounded-xl bg-background border border-border text-sm"
-                      />
-                      <input
-                        value={pkg.tag}
-                        onChange={(e) => {
-                          const next = [...draft.decorSuKien]
-                          next[idx] = { ...pkg, tag: e.target.value }
-                          setDraft({ ...draft, decorSuKien: next })
-                        }}
-                        placeholder="Nhãn nổi bật"
-                        className="px-3 py-2 rounded-xl bg-background border border-border text-sm"
-                      />
-                    </div>
-                    <textarea
-                      rows={2}
-                      value={pkg.summary}
-                      onChange={(e) => {
-                        const next = [...draft.decorSuKien]
-                        next[idx] = { ...pkg, summary: e.target.value }
-                        setDraft({ ...draft, decorSuKien: next })
-                      }}
-                      className="w-full px-3 py-2 rounded-xl bg-background border border-border text-sm"
-                    />
-                    <ImageUploadField
-                      label="Ảnh minh họa gói Sự Kiện"
-                      value={pkg.image}
-                      onChange={(url) => {
-                        const next = [...draft.decorSuKien]
-                        next[idx] = { ...pkg, image: url }
-                        setDraft({ ...draft, decorSuKien: next })
-                      }}
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
+          <CatalogDecorEditor draft={draft} onChange={setDraft} />
         )}
 
-        {/* TAB 5: TESTIMONIALS & ADMIN ACCOUNT */}
+        {/* TAB 5: TESTIMONIALS (WITH LIVE CARD PREVIEW) & ADMIN ACCOUNT */}
         {activeTab === 'account' && (
           <div className="grid lg:grid-cols-12 gap-6 items-start">
             <div className="lg:col-span-7 space-y-4">
               <div className="flex items-center justify-between">
                 <h2 className="font-serif text-2xl font-semibold">
-                  Đánh Giá Khách Hàng
+                  Đánh Giá Khách Hàng (Xem trước trực tiếp)
                 </h2>
                 <button
                   type="button"
@@ -1524,54 +596,80 @@ export default function AdminDashboardPage() {
               {draft.testimonials.map((t, idx) => (
                 <div
                   key={t.id}
-                  className="p-4 rounded-2xl bg-card border border-border space-y-3"
+                  className="p-4 rounded-3xl bg-card border border-border grid md:grid-cols-12 gap-4 items-start"
                 >
-                  <div className="grid sm:grid-cols-2 gap-3">
-                    <input
-                      value={t.name}
+                  <div className="md:col-span-7 space-y-2.5">
+                    <div className="grid sm:grid-cols-2 gap-2.5">
+                      <input
+                        value={t.name}
+                        onChange={(e) => {
+                          const next = [...draft.testimonials]
+                          next[idx] = { ...t, name: e.target.value }
+                          setDraft({ ...draft, testimonials: next })
+                        }}
+                        placeholder="Tên khách hàng"
+                        className="px-3 py-2 rounded-xl bg-background border border-border text-sm"
+                      />
+                      <input
+                        value={t.role}
+                        onChange={(e) => {
+                          const next = [...draft.testimonials]
+                          next[idx] = { ...t, role: e.target.value }
+                          setDraft({ ...draft, testimonials: next })
+                        }}
+                        placeholder="Dịch vụ đã dùng"
+                        className="px-3 py-2 rounded-xl bg-background border border-border text-sm"
+                      />
+                    </div>
+                    <textarea
+                      rows={3}
+                      value={t.quote}
                       onChange={(e) => {
                         const next = [...draft.testimonials]
-                        next[idx] = { ...t, name: e.target.value }
+                        next[idx] = { ...t, quote: e.target.value }
                         setDraft({ ...draft, testimonials: next })
                       }}
-                      placeholder="Tên khách hàng"
-                      className="px-3 py-2 rounded-xl bg-background border border-border text-sm"
+                      className="w-full px-3 py-2 rounded-xl bg-background border border-border text-sm"
                     />
-                    <input
-                      value={t.role}
-                      onChange={(e) => {
-                        const next = [...draft.testimonials]
-                        next[idx] = { ...t, role: e.target.value }
-                        setDraft({ ...draft, testimonials: next })
-                      }}
-                      placeholder="Dịch vụ đã dùng"
-                      className="px-3 py-2 rounded-xl bg-background border border-border text-sm"
-                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDraft({
+                          ...draft,
+                          testimonials: draft.testimonials.filter(
+                            (_, i) => i !== idx
+                          ),
+                        })
+                      }
+                      className="text-xs text-burgundy hover:underline cursor-pointer"
+                    >
+                      Xóa đánh giá này
+                    </button>
                   </div>
-                  <textarea
-                    rows={2}
-                    value={t.quote}
-                    onChange={(e) => {
-                      const next = [...draft.testimonials]
-                      next[idx] = { ...t, quote: e.target.value }
-                      setDraft({ ...draft, testimonials: next })
-                    }}
-                    className="w-full px-3 py-2 rounded-xl bg-background border border-border text-sm"
-                  />
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setDraft({
-                        ...draft,
-                        testimonials: draft.testimonials.filter(
-                          (_, i) => i !== idx
-                        ),
-                      })
-                    }
-                    className="text-xs text-burgundy hover:underline cursor-pointer"
-                  >
-                    Xóa đánh giá này
-                  </button>
+
+                  {/* Live Testimonial Card Preview */}
+                  <div className="md:col-span-5 space-y-1.5">
+                    <div className="flex items-center gap-1 text-[10px] uppercase tracking-widest font-bold text-primary">
+                      <Eye className="h-3 w-3" />
+                      <span>Xem trước</span>
+                    </div>
+                    <div className="p-4 rounded-2xl bg-background border border-border space-y-2">
+                      <div className="flex gap-0.5 text-primary">
+                        {[0, 1, 2, 3, 4].map((s) => (
+                          <Star key={s} className="h-3 w-3 fill-current" />
+                        ))}
+                      </div>
+                      <p className="text-xs text-foreground/85 italic line-clamp-3">
+                        “{t.quote}”
+                      </p>
+                      <div className="pt-1.5 border-t border-border/60">
+                        <div className="text-xs font-semibold">{t.name}</div>
+                        <div className="text-[10px] text-muted-foreground">
+                          {t.role}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               ))}
             </div>
