@@ -51,18 +51,19 @@ export default function ScrollChrome() {
         />
       </div>
 
-      {/* Back-to-Top Floating Button */}
+      {/* Back-to-Top Floating Pill (centered at bottom so it never overlaps Zalo/Hotline buttons) */}
       <button
         type="button"
         onClick={scrollToTop}
         aria-label="Cuộn lên đầu trang"
-        className={`fixed bottom-5 right-5 z-40 h-11 w-11 rounded-full bg-card/95 backdrop-blur-md border border-primary/45 text-primary shadow-lg shadow-primary/15 flex items-center justify-center hover:bg-primary hover:text-primary-foreground transition-all duration-300 cursor-pointer ${
+        className={`fixed bottom-5 left-1/2 -translate-x-1/2 z-30 h-9 px-3.5 rounded-full bg-card/88 backdrop-blur-md border border-primary/40 text-primary shadow-md shadow-primary/10 flex items-center gap-1.5 text-[11px] font-semibold hover:bg-primary hover:text-primary-foreground transition-all duration-300 cursor-pointer whitespace-nowrap ${
           showTop
-            ? 'opacity-100 translate-y-0 pointer-events-auto'
+            ? 'opacity-90 hover:opacity-100 translate-y-0 pointer-events-auto'
             : 'opacity-0 translate-y-4 pointer-events-none'
         }`}
       >
-        <ArrowUp className="h-4 w-4" />
+        <ArrowUp className="h-3.5 w-3.5" />
+        <span>Lên đầu trang</span>
       </button>
     </>
   )
