@@ -17,6 +17,8 @@ import SiteShell from '@/components/site-shell'
 import ProductCard from '@/components/product-card'
 import AtelierMannequin, { BodyMetrics } from '@/components/atelier-mannequin'
 import ShowroomMap from '@/components/showroom-map'
+import Reveal from '@/components/reveal'
+import SmoothImage from '@/components/smooth-image'
 import { formatVND } from '@/lib/data'
 import { useStore } from '@/lib/store'
 
@@ -63,7 +65,7 @@ export default function HomePage() {
 
           <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 lg:py-20 grid lg:grid-cols-12 gap-10 items-center relative">
             {/* Left Editorial Copy */}
-            <div className="lg:col-span-6 space-y-6">
+            <div key={current.id} className="lg:col-span-6 space-y-6 animate-hero-fade">
               <div className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-1.5 rounded-full bg-card border border-primary/35 shadow-xs text-[10px] sm:text-[11px] uppercase tracking-[0.14em] sm:tracking-[0.2em] text-primary font-semibold max-w-full">
                 <Sparkles className="h-3.5 w-3.5 shrink-0" />
                 <span className="leading-snug">{current.eyebrow}</span>
@@ -92,7 +94,7 @@ export default function HomePage() {
               <div className="flex flex-wrap items-center gap-3 pt-2">
                 <Link
                   href={current.ctaPrimaryHref}
-                  className="px-7 py-3.5 rounded-full bg-primary hover:bg-accent text-primary-foreground text-xs uppercase tracking-[0.18em] font-semibold inline-flex items-center gap-2 shadow-md shadow-primary/20 transition-all"
+                  className="btn-shimmer px-7 py-3.5 rounded-full bg-primary hover:bg-accent text-primary-foreground text-xs uppercase tracking-[0.18em] font-semibold inline-flex items-center gap-2 shadow-md shadow-primary/20 transition-all"
                 >
                   <span>{current.ctaPrimaryLabel}</span>
                   <ArrowRight className="h-4 w-4" />
@@ -153,10 +155,11 @@ export default function HomePage() {
             <div className="lg:col-span-6 relative flex justify-center">
               <div className="relative w-full max-w-md lg:max-w-lg">
                 <div className="aspect-[3/4] rounded-t-[180px] rounded-b-3xl overflow-hidden border-2 border-primary/30 bg-card shadow-[0_24px_70px_rgba(182,137,66,0.18)]">
-                  <img
+                  <SmoothImage
+                    key={current.image}
                     src={current.image}
                     alt={current.title}
-                    className="w-full h-full object-cover transition-all duration-700"
+                    className="w-full h-full object-cover animate-ken-burns"
                   />
                 </div>
 
@@ -214,7 +217,7 @@ export default function HomePage() {
       </div>
 
       {/* 03. BRAND MANIFESTO */}
-      <section className="max-w-5xl mx-auto px-4 sm:px-6 py-20 text-center space-y-5">
+      <Reveal className="max-w-5xl mx-auto px-4 sm:px-6 py-20 text-center space-y-5">
         <div className="text-xs uppercase tracking-[0.28em] text-primary font-semibold">
           {brand.manifestoEyebrow}
         </div>
@@ -224,7 +227,7 @@ export default function HomePage() {
         <p className="text-sm sm:text-base text-muted-foreground max-w-2xl mx-auto leading-relaxed">
           {brand.manifestoDescription}
         </p>
-      </section>
+      </Reveal>
 
       {/* 04. 5 PRODUCT LINES */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 pb-20">
@@ -247,40 +250,41 @@ export default function HomePage() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
-          {categories.map((cat) => (
-            <Link
-              key={cat.id}
-              href={`/san-pham?danh-muc=${cat.id}`}
-              className="group relative rounded-3xl overflow-hidden border border-border bg-card shadow-sm hover:shadow-xl hover:border-primary/60 transition-all duration-300 flex flex-col"
-            >
-              <div className="aspect-[3/4] overflow-hidden bg-secondary relative">
-                <img
-                  src={cat.image}
-                  alt={cat.name}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                />
-                <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-foreground/65 via-foreground/20 to-transparent" />
-                <div className="absolute bottom-3 left-3 right-3 text-white">
-                  <div className="text-[10px] uppercase tracking-[0.2em] text-[#F5DC9F]">
-                    {cat.subtitle}
+          {categories.map((cat, idx) => (
+            <Reveal key={cat.id} delay={idx * 70} className="h-full">
+              <Link
+                href={`/san-pham?danh-muc=${cat.id}`}
+                className="group relative h-full rounded-3xl overflow-hidden border border-border bg-card shadow-sm hover:shadow-xl hover:border-primary/60 hover:-translate-y-1 transition-all duration-500 flex flex-col"
+              >
+                <div className="aspect-[3/4] overflow-hidden bg-secondary relative">
+                  <SmoothImage
+                    src={cat.image}
+                    alt={cat.name}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                  />
+                  <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-foreground/65 via-foreground/20 to-transparent" />
+                  <div className="absolute bottom-3 left-3 right-3 text-white">
+                    <div className="text-[10px] uppercase tracking-[0.2em] text-[#F5DC9F]">
+                      {cat.subtitle}
+                    </div>
+                    <h3 className="font-serif text-2xl font-semibold">
+                      {cat.name}
+                    </h3>
                   </div>
-                  <h3 className="font-serif text-2xl font-semibold">
-                    {cat.name}
-                  </h3>
                 </div>
-              </div>
-              <div className="p-4 flex-1 flex flex-col justify-between gap-2">
-                <p className="text-xs text-muted-foreground leading-relaxed line-clamp-3">
-                  {cat.description}
-                </p>
-                <div className="pt-2 border-t border-border/60 flex items-center justify-between text-[11px]">
-                  <span className="text-primary font-semibold">
-                    Thuê từ {formatVND(cat.startingRent)}
-                  </span>
-                  <span className="text-muted-foreground">{cat.countLabel}</span>
+                <div className="p-4 flex-1 flex flex-col justify-between gap-2">
+                  <p className="text-xs text-muted-foreground leading-relaxed line-clamp-3">
+                    {cat.description}
+                  </p>
+                  <div className="pt-2 border-t border-border/60 flex items-center justify-between text-[11px]">
+                    <span className="text-primary font-semibold">
+                      Thuê từ {formatVND(cat.startingRent)}
+                    </span>
+                    <span className="text-muted-foreground">{cat.countLabel}</span>
+                  </div>
                 </div>
-              </div>
-            </Link>
+              </Link>
+            </Reveal>
           ))}
         </div>
       </section>
@@ -308,8 +312,10 @@ export default function HomePage() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {displayFeatured.map((product) => (
-              <ProductCard key={product.id} product={product} />
+            {displayFeatured.map((product, idx) => (
+              <Reveal key={product.id} delay={(idx % 3) * 80}>
+                <ProductCard product={product} />
+              </Reveal>
             ))}
           </div>
         </div>
@@ -334,59 +340,58 @@ export default function HomePage() {
           {studioServices.map((srv, i) => {
             const Icon = i === 0 ? Sparkles : i === 1 ? Camera : Mountain
             return (
-              <div
-                key={srv.id}
-                className="rounded-3xl border border-border bg-card overflow-hidden shadow-sm hover:shadow-xl hover:border-primary/50 transition-all flex flex-col"
-              >
-                <div className="aspect-[4/3] overflow-hidden bg-secondary relative">
-                  <img
-                    src={srv.image}
-                    alt={srv.name}
-                    className="w-full h-full object-cover"
-                  />
-                  <div className="absolute top-3 left-3 px-3 py-1 rounded-full bg-card/90 backdrop-blur-xs text-[11px] font-semibold text-primary border border-border">
-                    {srv.tag}
+              <Reveal key={srv.id} delay={i * 90} className="h-full">
+                <div className="h-full rounded-3xl border border-border bg-card overflow-hidden shadow-sm hover:shadow-xl hover:border-primary/50 hover:-translate-y-1 transition-all duration-500 flex flex-col">
+                  <div className="aspect-[4/3] overflow-hidden bg-secondary relative">
+                    <SmoothImage
+                      src={srv.image}
+                      alt={srv.name}
+                      className="w-full h-full object-cover"
+                    />
+                    <div className="absolute top-3 left-3 px-3 py-1 rounded-full bg-card/90 backdrop-blur-xs text-[11px] font-semibold text-primary border border-border">
+                      {srv.tag}
+                    </div>
+                  </div>
+                  <div className="p-6 flex-1 flex flex-col justify-between gap-4">
+                    <div className="space-y-2.5">
+                      <div className="flex items-center gap-2">
+                        <Icon className="h-4 w-4 text-primary" />
+                        <h3 className="font-serif text-2xl font-semibold text-foreground">
+                          {srv.name}
+                        </h3>
+                      </div>
+                      <p className="text-sm text-muted-foreground leading-relaxed">
+                        {srv.summary}
+                      </p>
+                      <ul className="space-y-1.5 pt-1 text-xs text-foreground/85">
+                        {srv.highlights.map((h) => (
+                          <li key={h} className="flex items-start gap-2">
+                            <Check className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" />
+                            <span>{h}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div className="pt-4 border-t border-border flex items-center justify-between">
+                      <div>
+                        <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                          Trọn gói
+                        </div>
+                        <div className="text-sm font-bold text-primary">
+                          {srv.priceFrom}
+                        </div>
+                      </div>
+                      <Link
+                        href="/dich-vu"
+                        className="text-xs font-semibold uppercase tracking-wider text-burgundy hover:underline inline-flex items-center gap-1"
+                      >
+                        <span>Chi tiết</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
+                    </div>
                   </div>
                 </div>
-                <div className="p-6 flex-1 flex flex-col justify-between gap-4">
-                  <div className="space-y-2.5">
-                    <div className="flex items-center gap-2">
-                      <Icon className="h-4 w-4 text-primary" />
-                      <h3 className="font-serif text-2xl font-semibold text-foreground">
-                        {srv.name}
-                      </h3>
-                    </div>
-                    <p className="text-sm text-muted-foreground leading-relaxed">
-                      {srv.summary}
-                    </p>
-                    <ul className="space-y-1.5 pt-1 text-xs text-foreground/85">
-                      {srv.highlights.map((h) => (
-                        <li key={h} className="flex items-start gap-2">
-                          <Check className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" />
-                          <span>{h}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div className="pt-4 border-t border-border flex items-center justify-between">
-                    <div>
-                      <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
-                        Trọn gói
-                      </div>
-                      <div className="text-sm font-bold text-primary">
-                        {srv.priceFrom}
-                      </div>
-                    </div>
-                    <Link
-                      href="/dich-vu"
-                      className="text-xs font-semibold uppercase tracking-wider text-burgundy hover:underline inline-flex items-center gap-1"
-                    >
-                      <span>Chi tiết</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </Link>
-                  </div>
-                </div>
-              </div>
+              </Reveal>
             )
           })}
         </div>
@@ -430,7 +435,7 @@ export default function HomePage() {
             <div className="pt-2">
               <Link
                 href="/atelier"
-                className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-primary hover:bg-accent text-primary-foreground text-xs uppercase tracking-[0.18em] font-semibold transition-all"
+                className="btn-shimmer inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-primary hover:bg-accent text-primary-foreground text-xs uppercase tracking-[0.18em] font-semibold transition-all"
               >
                 <span>Mở xưởng may đo & Đặt lịch</span>
                 <ArrowRight className="h-4 w-4" />
@@ -450,26 +455,25 @@ export default function HomePage() {
       {/* 08. TESTIMONIALS & SHOWROOM LOCATION */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-16 pb-8 space-y-14">
         <div className="grid md:grid-cols-3 gap-6">
-          {testimonials.map((t) => (
-            <div
-              key={t.id}
-              className="p-6 rounded-3xl bg-card border border-border shadow-xs space-y-3"
-            >
-              <div className="flex gap-1 text-primary">
-                {[0, 1, 2, 3, 4].map((s) => (
-                  <Star key={s} className="h-3.5 w-3.5 fill-current" />
-                ))}
-              </div>
-              <p className="text-sm text-foreground/85 leading-relaxed italic">
-                “{t.quote}”
-              </p>
-              <div className="pt-2 border-t border-border/60">
-                <div className="text-sm font-semibold text-foreground">
-                  {t.name}
+          {testimonials.map((t, idx) => (
+            <Reveal key={t.id} delay={idx * 90} className="h-full">
+              <div className="h-full p-6 rounded-3xl bg-card border border-border shadow-xs hover:shadow-md hover:border-primary/40 transition-all duration-300 space-y-3">
+                <div className="flex gap-1 text-primary">
+                  {[0, 1, 2, 3, 4].map((s) => (
+                    <Star key={s} className="h-3.5 w-3.5 fill-current" />
+                  ))}
                 </div>
-                <div className="text-xs text-muted-foreground">{t.role}</div>
+                <p className="text-sm text-foreground/85 leading-relaxed italic">
+                  “{t.quote}”
+                </p>
+                <div className="pt-2 border-t border-border/60">
+                  <div className="text-sm font-semibold text-foreground">
+                    {t.name}
+                  </div>
+                  <div className="text-xs text-muted-foreground">{t.role}</div>
+                </div>
               </div>
-            </div>
+            </Reveal>
           ))}
         </div>
 

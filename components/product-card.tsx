@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { Heart, ShoppingBag } from 'lucide-react'
+import SmoothImage from '@/components/smooth-image'
 import { formatVND, OrderMode, Product } from '@/lib/data'
 import { useStore } from '@/lib/store'
 
@@ -20,17 +21,32 @@ export default function ProductCard({
   const isLiked = wishlist.includes(product.id)
 
   const displayPrice = mode === 'rent' ? product.rentPrice : product.buyPrice
+  const secondaryImage = (product.gallery || []).find(
+    (img) => img && img !== product.image
+  )
 
   return (
-    <div className="group rounded-3xl border border-border bg-card overflow-hidden shadow-[0_8px_30px_rgba(35,27,22,0.04)] hover:shadow-[0_18px_45px_rgba(182,137,66,0.12)] hover:border-primary/50 transition-all duration-300 flex flex-col">
+    <div className="group rounded-3xl border border-border bg-card overflow-hidden shadow-[0_8px_30px_rgba(35,27,22,0.04)] hover:shadow-[0_18px_45px_rgba(182,137,66,0.14)] hover:border-primary/50 hover:-translate-y-1 transition-all duration-500 flex flex-col">
       {/* Image */}
       <div className="relative aspect-[3/4] overflow-hidden bg-secondary">
-        <Link href={`/san-pham/${product.id}`} className="block w-full h-full">
-          <img
+        <Link href={`/san-pham/${product.id}`} className="block w-full h-full relative">
+          <SmoothImage
             src={product.image}
             alt={product.name}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+            className={`w-full h-full object-cover transition-transform duration-700 ${
+              secondaryImage
+                ? 'group-hover:scale-105'
+                : 'group-hover:scale-108'
+            }`}
           />
+          {secondaryImage && (
+            <img
+              src={secondaryImage}
+              alt={`${product.name} — góc nhìn khác`}
+              loading="lazy"
+              className="absolute inset-0 w-full h-full object-cover opacity-0 group-hover:opacity-100 scale-100 group-hover:scale-105 transition-all duration-700 ease-out pointer-events-none"
+            />
+          )}
         </Link>
 
         {/* Badges */}
@@ -126,7 +142,7 @@ export default function ProductCard({
               })
               setCartOpen(true)
             }}
-            className="h-9 px-3.5 rounded-full bg-secondary hover:bg-primary hover:text-primary-foreground text-foreground text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="btn-shimmer h-9 px-3.5 rounded-full bg-secondary hover:bg-primary hover:text-primary-foreground text-foreground text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <ShoppingBag className="h-3.5 w-3.5" />
             <span>Chọn</span>

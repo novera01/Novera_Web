@@ -6,15 +6,21 @@ import {
   ArrowLeft,
   Calendar,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Heart,
+  Maximize2,
   Ruler,
   ShieldCheck,
   ShoppingBag,
   Sparkles,
+  X,
+  ZoomIn,
 } from 'lucide-react'
 import SiteShell from '@/components/site-shell'
 import ProductCard from '@/components/product-card'
 import ProductReviews from '@/components/product-reviews'
+import SmoothImage from '@/components/smooth-image'
 import { formatVND, OrderMode } from '@/lib/data'
 import { useStore } from '@/lib/store'
 
@@ -34,9 +40,38 @@ export default function ProductDetailClient({
     product?.colors[0] || 'Tiêu chuẩn'
   )
   const [activeImage, setActiveImage] = useState(product?.image || '')
+  const [zooming, setZooming] = useState(false)
+  const [zoomPos, setZoomPos] = useState({ x: 50, y: 50 })
+  const [lightboxOpen, setLightboxOpen] = useState(false)
   const [bookedRanges, setBookedRanges] = useState<
     { startDate: string; endDate: string }[]
   >([])
+
+  const allImages = product
+    ? Array.from(
+        new Set([product.image, ...(product.gallery || [])].filter(Boolean))
+      )
+    : []
+  const activeIdx = Math.max(
+    0,
+    allImages.findIndex((img) => img === (activeImage || product?.image))
+  )
+
+  useEffect(() => {
+    if (!lightboxOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLightboxOpen(false)
+      else if (e.key === 'ArrowRight' && allImages.length > 1) {
+        setActiveImage(allImages[(activeIdx + 1) % allImages.length])
+      } else if (e.key === 'ArrowLeft' && allImages.length > 1) {
+        setActiveImage(
+          allImages[(activeIdx - 1 + allImages.length) % allImages.length]
+        )
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [lightboxOpen, allImages, activeIdx])
 
   useEffect(() => {
     if (product) {
@@ -73,27 +108,66 @@ export default function ProductDetailClient({
 
         <div className="grid lg:grid-cols-12 gap-10 items-start">
           <div className="lg:col-span-6 space-y-4">
-            <div className="aspect-[3/4] rounded-3xl overflow-hidden border border-border bg-card shadow-lg">
-              <img
+            <div
+              onMouseEnter={() => setZooming(true)}
+              onMouseLeave={() => setZooming(false)}
+              onMouseMove={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect()
+                const x = ((e.clientX - rect.left) / rect.width) * 100
+                const y = ((e.clientY - rect.top) / rect.height) * 100
+                setZoomPos({
+                  x: Math.max(0, Math.min(100, x)),
+                  y: Math.max(0, Math.min(100, y)),
+                })
+              }}
+              onClick={() => setLightboxOpen(true)}
+              className="group relative aspect-[3/4] rounded-3xl overflow-hidden border border-border bg-card shadow-lg cursor-zoom-in"
+            >
+              <SmoothImage
                 src={activeImage || product.image}
                 alt={product.name}
-                className="w-full h-full object-cover"
+                style={
+                  zooming
+                    ? {
+                        transformOrigin: `${zoomPos.x}% ${zoomPos.y}%`,
+                        transform: 'scale(1.85)',
+                      }
+                    : undefined
+                }
+                className="w-full h-full object-cover transition-transform duration-200 ease-out"
               />
+
+              <div className="pointer-events-none absolute bottom-3 left-3 px-3 py-1.5 rounded-full bg-card/88 backdrop-blur-md border border-border/70 text-[11px] font-medium text-foreground/85 inline-flex items-center gap-1.5 shadow-sm transition-opacity duration-300 group-hover:opacity-0">
+                <ZoomIn className="h-3.5 w-3.5 text-primary" />
+                <span>Rê chuột soi vải • Bấm phóng to</span>
+              </div>
+
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setLightboxOpen(true)
+                }}
+                aria-label="Phóng to toàn màn hình"
+                className="absolute top-3 right-3 h-9 w-9 rounded-full bg-card/90 backdrop-blur-md border border-border/70 text-foreground hover:text-primary flex items-center justify-center shadow-sm cursor-pointer"
+              >
+                <Maximize2 className="h-4 w-4" />
+              </button>
             </div>
-            {product.gallery.length > 1 && (
-              <div className="flex gap-3">
-                {product.gallery.map((img, i) => (
+            {allImages.length > 1 && (
+              <div className="flex gap-3 overflow-x-auto pb-1">
+                {allImages.map((img, i) => (
                   <button
                     key={i}
                     type="button"
                     onClick={() => setActiveImage(img)}
-                    className={`h-24 w-20 rounded-2xl overflow-hidden border-2 transition-all cursor-pointer ${
-                      activeImage === img
+                    className={`h-24 w-20 shrink-0 rounded-2xl overflow-hidden border-2 transition-all cursor-pointer ${
+                      (activeImage || product.image) === img
                         ? 'border-primary shadow'
                         : 'border-border opacity-70 hover:opacity-100'
                     }`}
                   >
-                    <img
+                    <SmoothImage
                       src={img}
                       alt=""
                       className="w-full h-full object-cover"
@@ -245,7 +319,7 @@ export default function ProductDetailClient({
                   })
                   setCartOpen(true)
                 }}
-                className="flex-1 min-w-[200px] py-4 px-6 rounded-full bg-primary hover:bg-accent text-primary-foreground text-xs uppercase tracking-[0.18em] font-semibold inline-flex items-center justify-center gap-2 shadow-md cursor-pointer"
+                className="btn-shimmer flex-1 min-w-[200px] py-4 px-6 rounded-full bg-primary hover:bg-accent text-primary-foreground text-xs uppercase tracking-[0.18em] font-semibold inline-flex items-center justify-center gap-2 shadow-md cursor-pointer"
               >
                 <ShoppingBag className="h-4 w-4" />
                 <span>
@@ -313,6 +387,96 @@ export default function ProductDetailClient({
           </div>
         )}
       </div>
+
+      {/* Full-screen Lightbox Modal */}
+      {lightboxOpen && (
+        <div
+          onClick={() => setLightboxOpen(false)}
+          className="fixed inset-0 z-[90] bg-foreground/92 backdrop-blur-md flex flex-col items-center justify-center p-4 sm:p-8"
+        >
+          <div className="w-full max-w-4xl flex items-center justify-between text-white/90 mb-3">
+            <div className="text-xs sm:text-sm font-medium truncate pr-4">
+              {product.name}{' '}
+              {allImages.length > 1 && (
+                <span className="text-white/60 ml-2">
+                  ({activeIdx + 1} / {allImages.length})
+                </span>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => setLightboxOpen(false)}
+              aria-label="Đóng phóng to"
+              className="h-10 w-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white cursor-pointer"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-4xl flex items-center justify-center"
+          >
+            {allImages.length > 1 && (
+              <button
+                type="button"
+                onClick={() =>
+                  setActiveImage(
+                    allImages[
+                      (activeIdx - 1 + allImages.length) % allImages.length
+                    ]
+                  )
+                }
+                aria-label="Ảnh trước"
+                className="absolute left-2 sm:-left-12 z-10 h-10 w-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+            )}
+
+            <img
+              src={activeImage || product.image}
+              alt={product.name}
+              className="max-h-[76vh] max-w-full rounded-2xl object-contain shadow-2xl"
+            />
+
+            {allImages.length > 1 && (
+              <button
+                type="button"
+                onClick={() =>
+                  setActiveImage(allImages[(activeIdx + 1) % allImages.length])
+                }
+                aria-label="Ảnh tiếp theo"
+                className="absolute right-2 sm:-right-12 z-10 h-10 w-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+            )}
+          </div>
+
+          {allImages.length > 1 && (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="mt-4 flex gap-2.5 overflow-x-auto max-w-full pb-1"
+            >
+              {allImages.map((img, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => setActiveImage(img)}
+                  className={`h-16 w-14 shrink-0 rounded-xl overflow-hidden border-2 transition-all cursor-pointer ${
+                    i === activeIdx
+                      ? 'border-primary scale-105'
+                      : 'border-white/20 opacity-60 hover:opacity-100'
+                  }`}
+                >
+                  <img src={img} alt="" className="w-full h-full object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </SiteShell>
   )
 }
